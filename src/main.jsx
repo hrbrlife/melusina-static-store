@@ -622,6 +622,11 @@ body::after{
 
 .cat-scroll::-webkit-scrollbar{display:none}
 .cat-scroll{scrollbar-width:none}
+.appstall-entry{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 0 20px;padding:14px 16px;border:1px solid ${T.purple}33;border-radius:${T.radiusSm}px;background:${T.purple}0a}
+.appstall-entry h2{margin:0 0 4px;font-size:16px;color:${T.text}}
+.appstall-entry p{margin:0;color:${T.textSec};font-size:13px}
+.appstall-entry a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid ${T.cyan}55;border-radius:${T.radiusSm}px;color:${T.cyan};font-size:13px;font-weight:700;text-decoration:none}
+.appstall-entry a:hover,.appstall-entry a:focus-visible{background:${T.cyan}18}
 
 .ss-strip{display:flex;gap:12px;overflow-x:auto;padding:4px 0 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .ss-strip::-webkit-scrollbar{height:3px}
@@ -2516,6 +2521,15 @@ function App() {
 
       {/* grid */}
       <main style={{ maxWidth: 1440, margin: "0 auto", padding: "20px 24px 80px" }}>
+        {DEVELOPMENT_EDITION && (
+          <section className="appstall-entry" aria-labelledby="appstall-title">
+            <div>
+              <h2 id="appstall-title">AppStall</h2>
+              <p>Private catalogs for custom Melusina apps.</p>
+            </div>
+            <a href={`${DEVELOPMENT_SHELL_ORIGIN}/appstalls`}>Open AppStall</a>
+          </section>
+        )}
         {appNotFound && (
           <div role="status" style={{
             margin: "0 0 16px", padding: "12px 16px",

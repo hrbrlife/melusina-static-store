@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:development:remote": "VITE_DEVELOPMENT_PROFILE=melusina-remote-development-v1 vite build",
     "preview": "vite preview",
     "store:build": "bash build-store.sh",
     "store:aggregate": "bash build-store.sh --aggregate",

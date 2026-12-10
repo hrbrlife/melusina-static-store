@@ -1,7 +1,9 @@
 // This checkout is the isolated, manually operated development Bazaar.
 export const DEVELOPMENT_EDITION = true;
 import { developmentOrigins } from "./development-origins.js";
-const developmentTargets = developmentOrigins(import.meta.env?.VITE_DEVELOPMENT_PROFILE);
+const developmentTargets = developmentOrigins(
+  import.meta.env?.VITE_DEVELOPMENT_PROFILE, globalThis.location?.origin,
+);
 export const DEVELOPMENT_SHELL_ORIGIN = developmentTargets.shell;
 export const DEVELOPMENT_PACKAGE_ORIGIN = developmentTargets.packages;
 

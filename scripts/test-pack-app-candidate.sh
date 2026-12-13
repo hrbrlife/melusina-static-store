@@ -43,6 +43,9 @@ cat > "$BIN/spk" <<'SPK'
 #!/usr/bin/env bash
 set -euo pipefail
 [[ "$1" == verify ]]
+if [[ -n "${ADVANCE_LOWSEC_TO:-}" ]]; then
+  git --git-dir="${FIXTURE_LOWSEC_GIT_DIR:?}" update-ref refs/heads/lowsec "$ADVANCE_LOWSEC_TO"
+fi
 sha="$(sha256sum "$2" | awk '{print $1}')"
 meta="$(dirname "$2")/metadata.json"
 if [[ ! -f "$meta" && -f "$(dirname "$2")/app/metadata.json" ]]; then
@@ -105,6 +108,50 @@ import json, sys
 d = json.load(open(sys.argv[1]))
 assert d["source"]["pushedRemoteRef"] == "refs/remotes/origin/dev-publish", d
 PY
+
+# Alpha's recipe keeps a detached checkout without a push remote. Verify
+# the exact branch at the canonical repository selected for that app.
+LOWSEC="$WORK/lowsec"
+git -C "$APP" push -q origin HEAD:lowsec
+mkdir "$LOWSEC"
+git -C "$LOWSEC" init -q
+git -C "$LOWSEC" fetch -q "$WORK/origin.git" refs/heads/lowsec
+git -C "$LOWSEC" checkout -q --detach FETCH_HEAD
+git -C "$LOWSEC" config url."$WORK/origin.git".insteadOf https://github.com/hrbrlife/test-candidate.git
+[[ -z "$(git -C "$LOWSEC" remote)" ]]
+PATH="$BIN:$PATH" MELUSINA_SPK_BIN=spk \
+  "$ROOT/scripts/pack-app-candidate.sh" "$LOWSEC" --lowsec-repository hrbrlife/test-candidate \
+  --receipt-out "$WORK/lowsec-receipt.json"
+python3 - "$WORK/lowsec-receipt.json" "$(git -C "$LOWSEC" rev-parse HEAD)" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    source = json.load(f)["source"]
+assert source["pushedRemoteRef"] == "refs/heads/lowsec", source
+assert source["repository"] == "hrbrlife/test-candidate", source
+assert source["revision"] == sys.argv[2], source
+PY
+
+# Refuse a stale build when lowsec advances between packing and the receipt.
+if ADVANCE_LOWSEC_TO="$(git -C "$NARROW" rev-parse HEAD)" FIXTURE_LOWSEC_GIT_DIR="$WORK/origin.git" \
+  PATH="$BIN:$PATH" MELUSINA_SPK_BIN=spk \
+  "$ROOT/scripts/pack-app-candidate.sh" "$LOWSEC" --lowsec-repository hrbrlife/test-candidate \
+  --receipt-out "$WORK/moved-lowsec-receipt.json" >"$WORK/moved-lowsec.log" 2>&1; then
+  echo "expected a refusal when lowsec moved during packing" >&2
+  exit 1
+fi
+grep -qF 'candidate revision is not the published lowsec tip' "$WORK/moved-lowsec.log"
+[[ ! -e "$WORK/moved-lowsec-receipt.json" ]]
+
+# The old revision is still reachable from main and lowsec. Neither is
+# sufficient to package it after the required tip has advanced.
+if BUILD_LOG="$WORK/stale-lowsec-build.log" PATH="$BIN:$PATH" MELUSINA_SPK_BIN=spk \
+  "$ROOT/scripts/pack-app-candidate.sh" "$LOWSEC" --lowsec-repository hrbrlife/test-candidate \
+  --receipt-out "$WORK/stale-lowsec-receipt.json" >"$WORK/stale-lowsec.log" 2>&1; then
+  echo "expected a refusal for an older lowsec revision" >&2
+  exit 1
+fi
+grep -qF 'candidate revision is not the published lowsec tip' "$WORK/stale-lowsec.log"
+[[ ! -e "$WORK/stale-lowsec-build.log" && ! -e "$WORK/stale-lowsec-receipt.json" ]]
 
 # Refreshing source history must not fetch gitlinks from unrelated archive
 # branches. The current selected submodule is real and initialized; only the

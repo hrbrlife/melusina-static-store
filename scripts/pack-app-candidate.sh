@@ -7,6 +7,7 @@ METADATA=""
 RECEIPT_OUT=""
 SPK_OUT=""
 METADATA_OUT=""
+LOWSEC_REPOSITORY=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -14,17 +15,60 @@ while [[ $# -gt 0 ]]; do
     --receipt-out) RECEIPT_OUT="$2"; shift 2 ;;
     --spk-out) SPK_OUT="$2"; shift 2 ;;
     --metadata-out) METADATA_OUT="$2"; shift 2 ;;
+    --lowsec-repository) LOWSEC_REPOSITORY="${2:?--lowsec-repository requires hrbrlife/repository}"; shift 2 ;;
     *) [[ -z "$APP_DIR" ]] || { echo "unknown argument: $1" >&2; exit 2; }; APP_DIR="$1"; shift ;;
   esac
 done
 
 [[ -n "$APP_DIR" && -d "$APP_DIR" ]] || { echo "app source directory required" >&2; exit 2; }
+if [[ -n "$LOWSEC_REPOSITORY" ]]; then
+  if [[ ! "$LOWSEC_REPOSITORY" =~ ^hrbrlife/[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+    echo "--lowsec-repository requires hrbrlife/repository" >&2
+    exit 2
+  fi
+  export GIT_NO_REPLACE_OBJECTS=1
+fi
 APP_DIR="$(cd "$APP_DIR" && pwd)"
 METADATA="${METADATA:-$APP_DIR/metadata.json}"
 SPK_OUT="${SPK_OUT:-$APP_DIR/app.spk}"
 SPK_BIN="${MELUSINA_SPK_BIN:-spk}"
 [[ -f "$METADATA" ]] || { echo "metadata not found: $METADATA" >&2; exit 2; }
 command -v "$SPK_BIN" >/dev/null 2>&1 || { echo "spk verifier not found: $SPK_BIN" >&2; exit 2; }
+
+require_lowsec_tip() {
+  local advertised
+  if [[ "$(git -C "$source_root" rev-parse HEAD)" != "$source_revision" ]]; then
+    echo "candidate checkout moved from $source_revision" >&2
+    exit 2
+  fi
+  if ! advertised="$(git -C "$source_root" ls-remote --exit-code --refs \
+      "https://github.com/$LOWSEC_REPOSITORY.git" refs/heads/lowsec)"; then
+    echo "cannot read published lowsec tip for $LOWSEC_REPOSITORY" >&2
+    exit 2
+  fi
+  if [[ "$advertised" != "$source_revision"$'\trefs/heads/lowsec' ]]; then
+    echo "candidate revision is not the published lowsec tip: $source_revision ($LOWSEC_REPOSITORY)" >&2
+    exit 2
+  fi
+}
+
+find_pushed_ref() {
+  local remote
+  local -a source_remotes
+  mapfile -t source_remotes < <(git -C "$source_root" remote | LC_ALL=C sort)
+  [[ ${#source_remotes[@]} -gt 0 ]] || { echo "candidate source has no remote" >&2; exit 2; }
+  for remote in "${source_remotes[@]}"; do
+    # Explicitly refresh every remote head so single-branch clones can prove
+    # a published dev-publish commit without fetching unrelated gitlinks.
+    git -C "$source_root" fetch --prune --recurse-submodules=no "$remote" "+refs/heads/*:refs/remotes/$remote/*" || {
+      echo "cannot refresh source remote heads: $remote" >&2
+      exit 2
+    }
+  done
+  pushed_ref="$(git -C "$source_root" for-each-ref --format='%(refname)' --contains "$source_revision" refs/remotes/ \
+    | grep -v '/HEAD$' | LC_ALL=C sort | head -1 || true)"
+  [[ -n "$pushed_ref" ]] || { echo "candidate revision is not reachable from any fetched remote ref: $source_revision" >&2; exit 2; }
+}
 
 if git -C "$APP_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   source_root="$(git -C "$APP_DIR" rev-parse --show-toplevel)"
@@ -40,25 +84,12 @@ if git -C "$APP_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   dirty="$(git -C "$APP_DIR" status --porcelain --untracked-files=normal)"
   [[ -z "$dirty" ]] || { echo "source tree is dirty before candidate build" >&2; printf '%s\n' "$dirty" >&2; exit 2; }
   source_revision="$(git -C "$APP_DIR" rev-parse HEAD)"
-  mapfile -t source_remotes < <(git -C "$source_root" remote | LC_ALL=C sort)
-  [[ ${#source_remotes[@]} -gt 0 ]] || { echo "candidate source has no remote" >&2; exit 2; }
-  for remote in "${source_remotes[@]}"; do
-    # A source cohort may have been created with --single-branch. Its default
-    # remote fetchspec then omits dev-publish even when that exact committed
-    # revision was pushed moments ago, causing a false "unpushed" refusal.
-    # Refresh remote heads explicitly before the reachability check rather
-    # than trusting a clone-local fetchspec or accepting an unverifiable tip.
-    # This refresh proves source-ref reachability, not archived submodule
-    # availability. The selected checkout's initialized submodules remain
-    # build inputs; unrelated historical gitlinks must not be fetched here.
-    git -C "$source_root" fetch --prune --recurse-submodules=no "$remote" "+refs/heads/*:refs/remotes/$remote/*" || {
-      echo "cannot refresh source remote heads: $remote" >&2
-      exit 2
-    }
-  done
-  pushed_ref="$(git -C "$source_root" for-each-ref --format='%(refname)' --contains "$source_revision" refs/remotes/ \
-    | grep -v '/HEAD$' | LC_ALL=C sort | head -1 || true)"
-  [[ -n "$pushed_ref" ]] || { echo "candidate revision is not reachable from any fetched remote ref: $source_revision" >&2; exit 2; }
+  if [[ -n "$LOWSEC_REPOSITORY" ]]; then
+    require_lowsec_tip
+    pushed_ref=refs/heads/lowsec
+  else
+    find_pushed_ref
+  fi
   source_commit_epoch="$(git -C "$APP_DIR" log -1 --format=%ct HEAD)"
 else
   echo "candidate builds require a committed Git source tree" >&2
@@ -330,12 +361,17 @@ PY
   exit 2
 }
 
+if [[ -n "$LOWSEC_REPOSITORY" ]]; then
+  require_lowsec_tip
+fi
+
 if [[ -n "$RECEIPT_OUT" ]]; then
   mkdir -p "$(dirname "$RECEIPT_OUT")"
   python3 - "$RECEIPT_OUT" "$source_revision" "$pushed_ref" "$source_commit_epoch" "$source_epoch" \
-    "$source_epoch_origin" "$app_id" "$package_id" "${source_meta[1]:-}" "$spk_sha" "$(stat -c%s "$SPK_OUT")" <<'PY'
+    "$source_epoch_origin" "$app_id" "$package_id" "${source_meta[1]:-}" "$spk_sha" "$(stat -c%s "$SPK_OUT")" \
+    "$LOWSEC_REPOSITORY" <<'PY'
 import json, os, sys
-out, revision, pushed_ref, commit_epoch, epoch, epoch_origin, app_id, package_id, version, sha, size = sys.argv[1:]
+out, revision, pushed_ref, commit_epoch, epoch, epoch_origin, app_id, package_id, version, sha, size, repository = sys.argv[1:]
 doc = {
     "schema": "melusina-app-candidate-receipt-v1",
     "source": {
@@ -350,6 +386,8 @@ doc = {
     "artifact": {"sha256": sha, "size": int(size)},
     "verification": {"spk": "valid", "packageIdMatchesSha256": True},
 }
+if repository:
+    doc["source"]["repository"] = repository
 tmp = out + ".tmp"
 with open(tmp, "w", encoding="utf-8") as f:
     json.dump(doc, f, indent=2, sort_keys=True)

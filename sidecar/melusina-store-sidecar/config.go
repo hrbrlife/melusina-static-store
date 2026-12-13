@@ -154,6 +154,9 @@ type Config struct {
 	// lexically disjoint from DistDir, PrivateStageDir, and
 	// CatalogMigrationStateDir. Required for a write-capable store.
 	CatalogGenerationRoot string `json:"catalog_generation_root,omitempty"`
+	// CatalogSelection enrolls the public pointer format for one Shell estate.
+	// Its signing credential is delivered separately by the service manager.
+	CatalogSelection *CatalogSelectionConfig `json:"catalog_selection,omitempty"`
 	// CatalogMigrationStateDir is the externally initialized migration-state
 	// directory. Its existing mode-0600 writer.lock is acquired for the complete
 	// lifetime of every write-capable process. Startup never creates this root or

@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/hrbrlife/melusina-attest/identity"
+	"github.com/hrbrlife/melusina-store-sidecar/catalogselection"
 	primitives "github.com/melusina-os/melusina-solana-primitives"
 )
 
@@ -95,6 +96,7 @@ type catalogRuntime struct {
 	// making the production listener fail closed before a selector switch.
 	listingRegistrationRequired bool
 	ui                          http.Handler
+	estateCatalogSigner         *catalogselection.EstateSigner
 }
 
 type catalogBootstrapOptions struct {

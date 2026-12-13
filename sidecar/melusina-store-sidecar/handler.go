@@ -462,6 +462,7 @@ func newPublicRouterWithService(cfg Config, operator *identity.Private, cr chain
 	}
 	static := requestScopedStatic{flat: flatStatic, ui: ui}
 	gate := newServeGate(cfg, cr, static, svc.operator)
+	gate.estateCatalogSigner = runtime.estateCatalogSigner
 	var readSurface http.Handler = gate
 	if runtime.appNonces != nil && runtime.catalogGenerations.Root != "" {
 		readSurface = newGenerationHTTP(runtime.catalogGenerations, gate)

@@ -106,6 +106,10 @@ func main() {
 	if err := validateCatalogStorageRoots(cfg); err != nil {
 		log.Fatalf("config after overrides: %v", err)
 	}
+	estateCatalogSigner, err := loadCatalogSelectionSigner(cfg, os.Getenv("CREDENTIALS_DIRECTORY"))
+	if err != nil {
+		log.Fatalf("estate catalog selection: %v", err)
+	}
 	ui, err := newGovernedUIStatic()
 	if err != nil {
 		log.Fatalf("governed UI: %v", err)
@@ -169,6 +173,7 @@ func main() {
 	}
 	catalogState.ui = ui
 	catalogState.listingRegistrationRequired = strings.TrimSpace(cfg.StoreAuthority) != ""
+	catalogState.estateCatalogSigner = estateCatalogSigner
 
 	// RESELLER ROOT-MIRROR worker (FEDERATED-STORE-MVP §C2.6). Active only when
 	// mirror.enabled is set in config AND a chain reader is wired (the worker

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/hrbrlife/melusina-attest/identity"
+	"github.com/hrbrlife/melusina-store-sidecar/catalogselection"
 	"github.com/hrbrlife/melusina-store-sidecar/internal/apphash"
 	"github.com/hrbrlife/melusina-store-sidecar/internal/componentrelease"
 	"github.com/hrbrlife/melusina-store-sidecar/internal/runtimecontract"
@@ -49,11 +50,12 @@ import (
 // FAIL-CLOSED: no chain reader (cr==nil) => every SPK fetch is 503 (never
 // unverified). There is no env/dev bypass (mirrors the /publish S7 stance).
 type serveGate struct {
-	cfg        Config
-	cr         chainReader
-	operator   *identity.Private
-	distDir    string
-	fileServer http.Handler
+	cfg                 Config
+	cr                  chainReader
+	operator            *identity.Private
+	estateCatalogSigner *catalogselection.EstateSigner
+	distDir             string
+	fileServer          http.Handler
 
 	// verifyTTL bounds the cached "appHash -> Active" verdict; 0 disables caching
 	// (re-verify on every GET). releaseRefresh bounds how often the resolve index
@@ -285,7 +287,7 @@ func (g *serveGate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 type storeCatalogProjection struct {
 	source     []byte
 	encoded    []byte
-	visibleApp map[string]struct{}
+	visibleApp map[string]servedApp
 	changed    bool
 }
 
@@ -375,7 +377,7 @@ func (g *serveGate) projectCatalog(ctx context.Context, r *http.Request) (storeC
 
 	projection := storeCatalogProjection{
 		source:     raw,
-		visibleApp: make(map[string]struct{}, len(entries)),
+		visibleApp: make(map[string]servedApp, len(entries)),
 	}
 	// Build the immutable generation's current catalog index once.  Calling
 	// lookupApp for every row looks harmless, but snapshot lookups intentionally
@@ -490,7 +492,7 @@ func (g *serveGate) projectCatalog(ctx context.Context, r *http.Request) (storeC
 			}
 			return zero, err
 		}
-		projection.visibleApp[candidate.appID] = struct{}{}
+		projection.visibleApp[candidate.appID] = candidate.app
 		projected = append(projected, candidate.raw)
 	}
 	if !projection.changed {
@@ -545,11 +547,9 @@ func catalogPointerAppID(urlPath string) (string, bool) {
 	return appID, true
 }
 
-// serveCatalogPointer preserves a signed pointer verbatim while the source
-// catalog is unchanged. After an exact delist changes the catalog projection,
-// it hides the delisted app's pointer and re-signs each surviving pointer over
-// the projected catalog hash. This keeps catalogSha256 meaningful instead of
-// creating a UI-only view that every verifier rejects.
+// serveCatalogPointer signs the exact visible catalog for an enrolled estate.
+// Legacy pointers are served verbatim while the catalog is unchanged and
+// re-signed over the surviving rows following an exact delist.
 func (g *serveGate) serveCatalogPointer(w http.ResponseWriter, r *http.Request, appID string) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -557,6 +557,12 @@ func (g *serveGate) serveCatalogPointer(w http.ResponseWriter, r *http.Request, 
 	}
 	if g.cr == nil {
 		http.Error(w, "store catalog gate refused: "+errServeNoChainReader.Error(), http.StatusServiceUnavailable)
+		return
+	}
+	snapshot, hasSnapshot := appCatalogSnapshotFromRequest(r)
+	estate := g.cfg.CatalogSelection != nil
+	if estate && (g.estateCatalogSigner == nil || !hasSnapshot || !g.listingProjectionEnabled()) {
+		http.Error(w, "estate catalog selection unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if !g.listingProjectionEnabled() {
@@ -576,7 +582,6 @@ func (g *serveGate) serveCatalogPointer(w http.ResponseWriter, r *http.Request, 
 	// switch mid-request cannot make the pre-check and the projection disagree,
 	// and the bytes are reused below rather than read twice. An app that IS a row
 	// but is not visible still falls to the visibility check, unchanged.
-	snapshot, hasSnapshot := appCatalogSnapshotFromRequest(r)
 	rawPointer, err := g.readCatalogFile(snapshot, hasSnapshot, filepath.ToSlash(filepath.Join("apps", "pointers", appID+".json")))
 	if errors.Is(err, os.ErrNotExist) {
 		http.NotFound(w, r)
@@ -592,11 +597,12 @@ func (g *serveGate) serveCatalogPointer(w http.ResponseWriter, r *http.Request, 
 		http.Error(w, "store catalog gate refused: "+err.Error(), http.StatusServiceUnavailable)
 		return
 	}
-	if _, ok := projection.visibleApp[appID]; !ok {
+	app, visible := projection.visibleApp[appID]
+	if !visible {
 		http.NotFound(w, r)
 		return
 	}
-	if !projection.changed {
+	if !projection.changed && !estate {
 		g.fileServer.ServeHTTP(w, r)
 		return
 	}
@@ -606,7 +612,11 @@ func (g *serveGate) serveCatalogPointer(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	var pointer AppCatalogPointer
-	if err := json.Unmarshal(rawPointer, &pointer); err != nil {
+	decode := json.Unmarshal
+	if estate {
+		decode = catalogselection.DecodeExact
+	}
+	if err := decode(rawPointer, &pointer); err != nil {
 		http.Error(w, "store catalog gate refused: check=catalog_pointer: malformed pointer", http.StatusServiceUnavailable)
 		return
 	}
@@ -626,12 +636,26 @@ func (g *serveGate) serveCatalogPointer(w http.ResponseWriter, r *http.Request, 
 	}
 	projectedHash := sha256.Sum256(projection.encoded)
 	pointer.CatalogSHA256 = hex.EncodeToString(projectedHash[:])
-	pointerMessage, err := appCatalogPointerMessage(pointer)
-	if err != nil {
-		http.Error(w, "store catalog gate refused: check=catalog_pointer: pointer message", http.StatusServiceUnavailable)
-		return
+	if estate {
+		domain := primitives.StoreDomainHash(g.cfg.Domain)
+		if pointer.ServingDomainHash != hex.EncodeToString(domain[:]) || pointer.PublishedAt > g.now().Unix() ||
+			matchEstateCatalogRow(projection.source, app.rel, pointer) != nil {
+			http.Error(w, "store catalog gate refused: check=estate_catalog_selection", http.StatusServiceUnavailable)
+			return
+		}
+		pointer, err = g.estateCatalogSigner.Sign(pointer)
+		if err != nil {
+			http.Error(w, "store catalog gate refused: check=estate_catalog_signature", http.StatusServiceUnavailable)
+			return
+		}
+	} else {
+		pointerMessage, err := appCatalogPointerMessage(pointer)
+		if err != nil {
+			http.Error(w, "store catalog gate refused: check=catalog_pointer: pointer message", http.StatusServiceUnavailable)
+			return
+		}
+		pointer.OperatorSignature = primitives.EncodeBase58(operator.Sign(pointerMessage))
 	}
-	pointer.OperatorSignature = primitives.EncodeBase58(operator.Sign(pointerMessage))
 	encoded, err := json.Marshal(pointer)
 	if err != nil {
 		http.Error(w, "store catalog gate refused: check=catalog_pointer: encode pointer", http.StatusInternalServerError)

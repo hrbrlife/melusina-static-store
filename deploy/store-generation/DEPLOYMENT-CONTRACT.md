@@ -171,6 +171,41 @@ The controller WAL alone writes and restores the runtime marker. A first boot
 with no marker must fail closed at `/release-info`; neither the deployer nor a
 manual restart may substitute one.
 
+### Estate catalog selections
+
+For an installer-enrolled Shell using v2 catalog pointers, include the
+`catalog_selection` block in this estate's Store configuration. Use the same
+install ID and ML-DSA-65 public decision key as the installer-signed verifier
+profile. The Store's HTTPS public origin must use its on-chain Store domain.
+
+```json
+{
+  "catalog_selection": {
+    "install_id": "REPLACE_WITH_COMMISSIONED_INSTALL_ID",
+    "store_decision_key": "ml-dsa-65:REPLACE_WITH_COMMISSIONED_PUBLIC_KEY"
+  }
+}
+```
+
+Deliver the seed for that enrolled key as the sidecar service credential
+`store-catalog-selection-seed`. The credential contains exactly 32 raw bytes
+in a private regular file owned by the service user. The deployment supplies
+it separately from the configuration, component archive and catalog. Startup
+rejects an absent credential, a different public identity, or a Store without
+the chain reader, operator identity and immutable catalog configuration.
+
+`GET /apps/pointers/<appId>.json` then returns an estate-scoped v2 proof over the
+exact index served through the active listing gate. The Store verifies the
+internal operator pointer and selected release before signing. An exact delist
+removes the pointer for that app, and the surviving pointers bind the filtered
+index. The separately signed app-author package policy remains an input to
+the Shell's native package verification.
+
+After the first governed app publication, verify the pointer and exact index
+with the enrolled Shell, confirm a foreign install ID and changed catalog
+bytes are refused, and repeat after an approved upgrade and delist. Check a
+native package download and installed launch under the current package policy.
+
 ## Rollback
 
 Before changing `current`, the deployer records the prior symlink target,

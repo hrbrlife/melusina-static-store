@@ -16,6 +16,11 @@ class PublicDevelopmentRoutes(unittest.TestCase):
             sources = {"a" * 32: {"appId": "b" * 52, "metadata": str(root / "source/metadata.json")}}
             route = lambda p: MODULE.public_file(p, dist, stage, sources)
             self.assertEqual(route("/"), dist / "index.html")
+            policy = dist / "installation-policy.json"
+            self.assertEqual(route("/installation-policy.json"), policy)
+            dist.mkdir()
+            policy.symlink_to(stage / "installation-policy.json")
+            self.assertIsNone(route("/installation-policy.json"))
             self.assertEqual(route("/apps/index.json"), stage / "apps/index.json")
             self.assertEqual(route("/packages/" + "a" * 32), stage / "packages" / ("a" * 32))
             for path in ["/config.json", "/grain-key-root", "/packages/not-selected",

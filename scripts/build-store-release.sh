@@ -48,14 +48,19 @@ if [[ -e "$OUT_DIR" || -L "$OUT_DIR" ]]; then
 fi
 [[ -z "$(git -C "$ROOT" status --porcelain --untracked-files=normal)" ]] || { echo "source tree must be clean" >&2; exit 2; }
 HEAD="$(git -C "$ROOT" rev-parse HEAD)"
-mapfile -t REMOTES < <(git -C "$ROOT" remote | LC_ALL=C sort)
-[[ ${#REMOTES[@]} -gt 0 ]] || { echo "source repository has no remote" >&2; exit 2; }
-for remote in "${REMOTES[@]}"; do git -C "$ROOT" fetch --prune "$remote"; done
-git -C "$ROOT" for-each-ref --format='%(objectname)' --contains "$HEAD" refs/remotes/ | grep -qxF "$HEAD" || {
-  # A remote branch may legitimately contain HEAD below its tip; prove that
-  # containment after the mandatory fetch/prune rather than requiring tip=HEAD.
-  git -C "$ROOT" for-each-ref --format='%(refname)' --contains "$HEAD" refs/remotes/ | grep -q . || {
-    echo "source HEAD is not reachable from a refreshed remote ref: $HEAD" >&2; exit 2; }
+# Alpha can build a detached recipe checkout, but only at the published lowsec tip.
+# No other remote, tag, branch or historical HEAD can supply a candidate.
+repo=https://github.com/hrbrlife/melusina-static-store.git
+ref=refs/heads/lowsec
+branch="$(git -C "$ROOT" symbolic-ref -q HEAD || true)"
+[[ -z "$branch" || "$branch" == "$ref" ]] || {
+  echo "Store release requires a lowsec source checkout" >&2
+  exit 2
+}
+current="$(GIT_TERMINAL_PROMPT=0 git -C "$ROOT" ls-remote --exit-code --refs "$repo" "$ref")"
+[[ "$current" == "$HEAD"$'\t'"$ref" ]] || {
+  echo "Store release requires the current published lowsec revision" >&2
+  exit 2
 }
 SOURCE_EPOCH="$(git -C "$ROOT" show -s --format=%ct "$HEAD")"
 EXPECTED_PROVENANCE="{\"schema\":\"melusina-store-deterministic-build-v1\",\"sourceCommit\":\"$HEAD\",\"version\":\"$VERSION\",\"sourceDateEpoch\":$SOURCE_EPOCH,\"goos\":\"linux\",\"goarch\":\"amd64\",\"cgoEnabled\":false,\"archiveMembers\":[\"apply-store-update\",\"melusina-store-sidecar\"],\"builds\":2,\"byteIdentical\":true}"

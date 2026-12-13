@@ -8,5 +8,6 @@ set -euo pipefail
 [[ ! -e node_modules && ! -e dist ]] || { echo 'Fresh frontend source tree required' >&2; exit 1; }
 npm ci --ignore-scripts --no-audit --no-fund
 npm run build
+python3 scripts/bazaar-installation-policy.py --catalog fleet/bazaar-catalog.yaml > dist/installation-policy.json
 sha256sum dist/index.html
 echo 'Development Bazaar frontend built; no serving or installation performed.'

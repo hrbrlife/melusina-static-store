@@ -29,12 +29,11 @@ import {
   appIconPath,
   isExplicitlyIconless,
 } from "./app-icon-map.js";
+import { ALPHA_SHELL, alphaInstallUrl } from "./alpha-install.js";
 import {
-  DEVELOPMENT_EDITION,
-  DEVELOPMENT_SHELL_ORIGIN,
-  DEVELOPMENT_PACKAGE_ORIGIN,
   applyGovernedInstallationPolicy,
-  canSelfInstall,
+  canStoreInstall,
+  storeInstallLabel,
   installationPresentation,
   isVisibleInPublicBazaar,
 } from "./installation-policy.js";
@@ -49,26 +48,6 @@ const APP_INDEX_BASE = window.location.origin;
 const LOGO_URL = `${APP_INDEX_BASE}/icons/melulogo-cyan.svg`;
 
 /* ─── helpers ──────────────────────────────────────────────────────────────── */
-
-const sanitizeHost = (h) => {
-  if (!h) return "";
-  const t = h.trim();
-  return (!/^https?:\/\//i.test(t) ? `https://${t}` : t).replace(/\/+$/, "");
-};
-
-// Validate that a sanitized host is parseable and has a real hostname.
-// Returns "" on valid, otherwise a short, user-actionable reason.
-// `localhost` and bare-host shapes used by dev/LAN are allowed.
-const hostValidationError = (raw) => {
-  const t = (raw || "").trim();
-  if (!t) return "Enter a server URL.";
-  let u;
-  try { u = new URL(sanitizeHost(t)); }
-  catch { return "Not a valid URL — example: example.melusina-os.org"; }
-  if (!u.hostname) return "Server address is missing a hostname.";
-  if (/\s/.test(u.hostname)) return "Hostname cannot contain spaces.";
-  return "";
-};
 
 const fmtDate = (v) => {
   if (!v) return "—";
@@ -103,13 +82,6 @@ const screenshotUrl = (appId, shot) => {
 const shotCaption = (shot) =>
   typeof shot === "string" ? "" : shot.caption || "";
 
-const installUrl = (host, app) => {
-  const h = sanitizeHost(host);
-  if (!h || !app.packageId) return null;
-  const pkg = app.packageUrl || `${DEVELOPMENT_EDITION ? DEVELOPMENT_PACKAGE_ORIGIN : APP_INDEX_BASE}/packages/${app.packageId}`;
-  return `${h}/install/${app.packageId}?url=${encodeURIComponent(pkg)}`;
-};
-
 // A runtime contract is a release-bound *test plan*, not evidence that the
 // test has run. Keep that distinction visible: older cards are explicitly
 // uncertified, while newer cards still need their post-install visible UI and
@@ -136,23 +108,6 @@ const runtimeContractInfo = (app) => {
     detail: rc?.reason || "This legacy release predates the release-bound runtime-contract gate.",
     color: T.magenta,
   };
-};
-
-/* ─── user-selected governed tenant storage ─────────────────────────────────────── */
-
-const BAZAAR_SERVER_KEY = 'melusina_bazaar_servers';
-
-const getBazaarServers = () => {
-  try { return JSON.parse(localStorage.getItem(BAZAAR_SERVER_KEY) || '[]'); } catch { return []; }
-};
-const addBazaarServer = (url) => {
-  const list = getBazaarServers().filter((server) => server !== url);
-  list.unshift(url);
-  localStorage.setItem(BAZAAR_SERVER_KEY, JSON.stringify(list.slice(0, 20)));
-};
-const removeBazaarServer = (url) => {
-  const list = getBazaarServers().filter((server) => server !== url);
-  localStorage.setItem(BAZAAR_SERVER_KEY, JSON.stringify(list));
 };
 
 /* ─── Get Melusina Modal ───────────────────────────────────────────────────────── */
@@ -262,8 +217,7 @@ function GetMelusinaModal({ onClose }) {
               background: T.magenta + '0d', border: `1px solid ${T.magenta}33`,
               borderRadius: T.radiusSm, color: T.textSec, fontSize: 12, lineHeight: 1.7,
             }}>
-              Use your organization’s approved Shell installation process, then return here and
-              enter that tenant’s HTTPS address from an app’s Install action.
+              Open the Shell and sign in to review an app’s installation request.
             </div>
           </div>
         </div>
@@ -275,43 +229,7 @@ function GetMelusinaModal({ onClose }) {
 /* ─── Install Destination Modal ────────────────────────────────────────────────── */
 
 function InstallModal({ app, onClose }) {
-  const [servers, setServers] = useState(() => getBazaarServers());
-  const [newServer, setNewServer] = useState('');
-  const [addingServer, setAddingServer] = useState(false);
-  const [serverError, setServerError] = useState('');
-  const [installError, setInstallError] = useState('');
-
-  const doInstall = useCallback((host) => {
-    if (!canSelfInstall(app)) {
-      setInstallError(installationPresentation(app).detail);
-      return;
-    }
-    const h = sanitizeHost(host);
-    if (!h) {
-      setInstallError("Enter a Melusina server URL before installing.");
-      return;
-    }
-    if (!app.packageId) {
-      setInstallError(`Cannot install "${app.name || 'this app'}": package is missing from the catalog.`);
-      return;
-    }
-    const pkg = app.packageUrl || `${DEVELOPMENT_EDITION ? DEVELOPMENT_PACKAGE_ORIGIN : APP_INDEX_BASE}/packages/${app.packageId}`;
-    const opened = window.open(`${h}/install/${app.packageId}?url=${encodeURIComponent(pkg)}`, '_blank', 'noopener,noreferrer');
-    if (opened) opened.opener = null;
-    onClose();
-  }, [app, onClose]);
-
-  const addAndInstallServer = useCallback(() => {
-    const err = hostValidationError(newServer);
-    if (err) { setServerError(err); return; }
-    const h = sanitizeHost(newServer);
-    addBazaarServer(h);
-    setServers(getBazaarServers());
-    setNewServer('');
-    setServerError('');
-    doInstall(h);
-  }, [newServer, doInstall]);
-
+  const target = alphaInstallUrl(app);
   return (
     <div style={{
       position: 'fixed', inset: 0, zIndex: 9998,
@@ -343,7 +261,7 @@ function InstallModal({ app, onClose }) {
               }}>Install {app.name}</div>
               <div style={{
                 fontSize: 11, color: T.textDim, fontFamily: "'JetBrains Mono', monospace",
-              }}>Choose your deployment destination</div>
+              }}>Confirm installation on {new URL(ALPHA_SHELL).host}</div>
             </div>
             <button onClick={onClose} style={{
               background: 'none', border: 'none', color: T.textDim, fontSize: 22,
@@ -356,174 +274,20 @@ function InstallModal({ app, onClose }) {
           padding: '14px 28px', borderBottom: `1px solid ${T.purple}22`,
           color: T.textSec, fontSize: 12, lineHeight: 1.6,
         }}>
-          Enter the HTTPS address of your governed Melusina Shell tenant.
+          Review the requested permissions in the Shell before confirming installation.
         </div>
-
-        {installError && (
-          <div role="alert" style={{
-            margin: '14px 28px 0', padding: '10px 14px',
-            background: T.magenta + '14',
-            border: `1px solid ${T.magenta}55`,
-            borderRadius: T.radiusSm,
-            fontSize: 12, color: T.magenta,
-            fontFamily: "'JetBrains Mono', monospace",
-            textShadow: `0 0 4px ${T.magentaGlow}`,
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-          }}>
-            <span>{installError}</span>
-            <button onClick={() => setInstallError('')} aria-label="Dismiss" style={{
-              background: 'none', border: 'none', color: T.magenta, fontSize: 16,
-              cursor: 'pointer', padding: '0 4px', lineHeight: 1,
-            }}>×</button>
-          </div>
-        )}
-
-        {/* ─── governed tenant section ─── */}
         <div style={{ padding: '24px 28px 28px' }}>
-            {servers.length > 0 && (
-              <div style={{ marginBottom: 20 }}>
-                <div style={{
-                  fontSize: 10, fontWeight: 700, color: T.textDim, marginBottom: 10,
-                  fontFamily: "'JetBrains Mono', monospace",
-                  letterSpacing: '.1em', textTransform: 'uppercase',
-                }}>RECENT SERVERS</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {servers.map((srv) => (
-                    <div key={srv} style={{
-                      display: 'flex', alignItems: 'center', gap: 10,
-                      padding: '12px 16px', background: T.surface,
-                      border: `1px solid ${T.border}`,
-                      borderRadius: T.radiusSm,
-                      transition: 'all .2s',
-                    }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = T.cyan + '44';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = T.border;
-                      }}
-                    >
-                      <span style={{
-                        fontSize: 14, color: T.green, flexShrink: 0,
-                      }}>🖥️</span>
-                      <span style={{
-                        flex: 1, fontSize: 12, color: T.text,
-                        fontFamily: "'JetBrains Mono', monospace", fontWeight: 600,
-                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                      }}>{srv}</span>
-                      <button onClick={() => doInstall(srv)} style={{
-                        padding: '6px 16px', borderRadius: 3,
-                        background: `linear-gradient(135deg, ${T.cyan}22, ${T.magenta}15)`,
-                        border: `1px solid ${T.cyan}44`,
-                        color: T.cyan, fontSize: 10, fontWeight: 700,
-                        fontFamily: "'Orbitron', sans-serif",
-                        letterSpacing: '.06em', cursor: 'pointer',
-                        textShadow: `0 0 6px ${T.accentGlow}`,
-                        transition: 'all .2s',
-                      }}
-                        onMouseEnter={(e) => { e.currentTarget.style.boxShadow = `0 0 12px ${T.accentGlow}`; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'none'; }}
-                      >INSTALL</button>
-                      <button onClick={() => { removeBazaarServer(srv); setServers(getBazaarServers()); }} style={{
-                        background: 'none', border: 'none', color: T.textDim, fontSize: 14,
-                        cursor: 'pointer', padding: '2px 6px', lineHeight: 1,
-                        transition: 'color .2s',
-                      }}
-                        onMouseEnter={(e) => { e.currentTarget.style.color = T.magenta; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.color = T.textDim; }}
-                      >×</button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {addingServer ? (
-              <div style={{
-                padding: 18, background: T.surface, borderRadius: T.radiusSm,
-                border: `1px solid ${T.cyan}33`,
-              }}>
-                <label style={{
-                  display: 'block', fontSize: 10, fontWeight: 700, textTransform: 'uppercase',
-                  letterSpacing: '.1em', color: T.cyan, marginBottom: 8,
-                  fontFamily: "'Orbitron', sans-serif",
-                  textShadow: `0 0 6px ${T.accentGlow}`,
-                }} htmlFor="tenant-server-address">Server Address</label>
-                <input id="tenant-server-address" type="url" placeholder="https://example.melusina-os.org" value={newServer}
-                  onChange={(e) => { setNewServer(e.target.value); if (serverError) setServerError(''); }} autoFocus
-                  onKeyDown={(e) => e.key === 'Enter' && addAndInstallServer()}
-                  aria-invalid={!!serverError}
-                  aria-describedby={serverError ? 'server-error' : undefined}
-                  style={{
-                    width: '100%', padding: '12px 14px',
-                    background: 'rgba(192,132,252,0.06)',
-                    border: `1px solid ${serverError ? T.magenta + '99' : T.purple + '33'}`,
-                    borderRadius: T.radiusSm, color: T.text,
-                    fontSize: 13, outline: 'none',
-                    fontFamily: "'JetBrains Mono', monospace",
-                    transition: 'border-color .2s, box-shadow .2s',
-                  }}
-                  onFocus={(e) => {
-                    e.target.style.borderColor = serverError ? T.magenta + 'cc' : T.cyan + '88';
-                    e.target.style.boxShadow = serverError ? `0 0 15px ${T.magentaGlow}` : `0 0 15px ${T.accentGlow}`;
-                  }}
-                  onBlur={(e) => {
-                    e.target.style.borderColor = serverError ? T.magenta + '99' : T.purple + '33';
-                    e.target.style.boxShadow = 'none';
-                  }}
-                />
-                {serverError && (
-                  <div id="server-error" role="alert" style={{
-                    marginTop: 8, fontSize: 11, color: T.magenta,
-                    fontFamily: "'JetBrains Mono', monospace",
-                    textShadow: `0 0 4px ${T.magentaGlow}`,
-                  }}>{serverError}</div>
-                )}
-                <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-                  <button onClick={addAndInstallServer} style={{
-                    flex: 1, padding: '10px 16px', borderRadius: 3,
-                    background: `linear-gradient(135deg, ${T.cyan}22, ${T.magenta}15)`,
-                    border: `1px solid ${T.cyan}55`,
-                    color: T.cyan, fontSize: 11, fontWeight: 700,
-                    fontFamily: "'Orbitron', sans-serif",
-                    letterSpacing: '.06em', cursor: 'pointer',
-                    textShadow: `0 0 8px ${T.accentGlow}`,
-                    transition: 'all .2s',
-                  }}
-                    onMouseEnter={(e) => { e.currentTarget.style.boxShadow = `0 0 15px ${T.accentGlow}`; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'none'; }}
-                  >↓ CONNECT & INSTALL</button>
-                  <button onClick={() => { setAddingServer(false); setNewServer(''); }} style={{
-                    padding: '10px 16px', borderRadius: 3,
-                    background: 'transparent',
-                    border: `1px solid ${T.border}`,
-                    color: T.textDim, fontSize: 11, fontWeight: 600,
-                    fontFamily: "'JetBrains Mono', monospace",
-                    cursor: 'pointer', transition: 'all .2s',
-                  }}>Cancel</button>
-                </div>
-              </div>
-            ) : (
-              <button onClick={() => setAddingServer(true)} style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                width: '100%', padding: '14px 20px',
-                background: T.surface, border: `1px dashed ${T.cyan}33`,
-                borderRadius: T.radiusSm, cursor: 'pointer',
-                color: T.cyan, fontSize: 12, fontWeight: 600,
-                fontFamily: "'JetBrains Mono', monospace",
-                transition: 'all .2s',
-              }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = T.cyan + '66';
-                  e.currentTarget.style.background = T.cyan + '08';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = T.cyan + '33';
-                  e.currentTarget.style.background = T.surface;
-                }}
-              >+ Add Melusina Server</button>
-            )}
-          </div>
+          {target ? (
+            <a href={target} target="_blank" rel="noopener noreferrer" style={{
+              display: 'block', padding: 14, textAlign: 'center', color: T.bg, background: T.cyan,
+              fontSize: 13, fontWeight: 700, borderRadius: T.radius, textDecoration: 'none',
+            }} onClick={onClose}>{storeInstallLabel(app)} · {new URL(ALPHA_SHELL).host}</a>
+          ) : (
+            <p role="alert" style={{ color: T.peach }}>
+              This package is unavailable for this Shell. Check the current Store listing.
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -622,11 +386,6 @@ body::after{
 
 .cat-scroll::-webkit-scrollbar{display:none}
 .cat-scroll{scrollbar-width:none}
-.appstall-entry{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 0 20px;padding:14px 16px;border:1px solid ${T.purple}33;border-radius:${T.radiusSm}px;background:${T.purple}0a}
-.appstall-entry h2{margin:0 0 4px;font-size:16px;color:${T.text}}
-.appstall-entry p{margin:0;color:${T.textSec};font-size:13px}
-.appstall-entry a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid ${T.cyan}55;border-radius:${T.radiusSm}px;color:${T.cyan};font-size:13px;font-weight:700;text-decoration:none}
-.appstall-entry a:hover,.appstall-entry a:focus-visible{background:${T.cyan}18}
 
 .ss-strip{display:flex;gap:12px;overflow-x:auto;padding:4px 0 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .ss-strip::-webkit-scrollbar{height:3px}
@@ -834,7 +593,7 @@ function AppCard({ app, onSelect, onInstall }) {
   const shots = (app.screenshots || []).slice(0, 5);
   const updatedAgo = timeAgo(signedPromotionAt(app));
   const runtime = runtimeContractInfo(app);
-  const selfService = canSelfInstall(app);
+  const storeInstall = canStoreInstall(app);
   const installPolicy = installationPresentation(app);
 
   return (
@@ -918,7 +677,7 @@ function AppCard({ app, onSelect, onInstall }) {
               <Badge key={`conn-${i}`} neon={b.color === 'yellow' ? T.yellow : T.magenta}>{b.icon} {b.short}</Badge>
             ))}
           </div>
-          {selfService ? <button
+          {storeInstall ? <button
               onClick={(e) => { e.stopPropagation(); onInstall(app); }}
               style={{
                 display: "inline-flex", alignItems: "center", gap: 5,
@@ -945,7 +704,7 @@ function AppCard({ app, onSelect, onInstall }) {
                 e.currentTarget.style.boxShadow = `0 0 12px ${T.accentGlow}`;
                 e.currentTarget.style.transform = "none";
               }}
-            >INSTALL</button> : (
+            >{storeInstallLabel(app)}</button> : (
             <span title={installPolicy.detail} style={{
               padding: "8px 10px", borderRadius: T.radiusSm,
               border: `1px solid ${T.yellow}44`, color: T.yellow,
@@ -1187,7 +946,7 @@ function StarRating({ rating, size = 14 }) {
 
 const APP_FAQ = {
   _common: [
-    { q: 'How do I install this app?', a: 'Click the **CONNECT** button in the header and enter your Melusina server URL. Then click the **INSTALL** button on the app detail page. Confirm the installation in your development Shell, then create a new pearl.' },
+    { q: 'How do I install this app?', a: 'Select Install, check the destination, then review the request in your Shell. Some apps need an owner to provision them.' },
     { q: 'Is my data private?', a: 'Yes. All data stays on your Melusina server. There is no telemetry, analytics, or external data transmission. Each app Pearl is sandboxed and isolated.' },
     { q: 'How do I share access with others?', a: "Use Melusina's built-in sharing system. Click the sharing icon in your Pearl's top bar and generate a sharing link with the appropriate permission level (Viewer, Editor, or Admin)." },
     { q: 'How do I update to the latest version?', a: 'Updates appear automatically in your Melusina admin panel. You can also revisit the App Bazaar and re-install to get the latest version.' },
@@ -1405,7 +1164,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
   useEffect(() => { setTab(initialTab || 'overview'); setOpenFaq(new Set(featuredFaqSet)); setDevSubTab(initialDevSubTab || 'suggestions'); }, [app.appId, featuredFaqSet, initialTab, initialDevSubTab]);
 
   if (!app) return null;
-  const selfService = canSelfInstall(app);
+  const storeInstall = canStoreInstall(app);
   const installPolicy = installationPresentation(app);
 
   const rows = [
@@ -2048,7 +1807,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
 
         {/* actions */}
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 24 }}>
-          {selfService ? <button onClick={() => onInstall(app)} style={{
+          {storeInstall ? <button onClick={() => onInstall(app)} style={{
               display: "inline-flex", alignItems: "center", gap: 10,
               padding: "14px 36px", minHeight: 48,
               background: `linear-gradient(135deg, ${T.cyan}22, ${T.magenta}22)`,
@@ -2072,7 +1831,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
                 e.currentTarget.style.boxShadow = `0 0 20px ${T.accentGlow}, inset 0 0 20px ${T.cyan}08`;
                 e.currentTarget.style.transform = "none";
               }}
-            ><span style={{ fontSize: 16 }}>↓</span> INSTALL</button> : (
+            ><span style={{ fontSize: 16 }}>↓</span> {storeInstallLabel(app)}</button> : (
             <div role="status" style={{
               maxWidth: 560, padding: "12px 16px", borderRadius: 3,
               background: T.yellow + "0d", border: `1px solid ${T.yellow}44`,
@@ -2215,7 +1974,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
       </div>
 
       {/* sticky mobile install bar */}
-      {selfService && <div className="mobile-sticky-install" style={{
+      {storeInstall && <div className="mobile-sticky-install" style={{
         position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 300,
         background: "linear-gradient(135deg, rgba(17,14,36,0.96), rgba(30,20,58,0.94))",
         backdropFilter: "blur(20px) saturate(1.4)", WebkitBackdropFilter: "blur(20px) saturate(1.4)",
@@ -2238,7 +1997,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
             borderRadius: 3, cursor: "pointer",
             textShadow: `0 0 10px ${T.accentGlow}`,
             boxShadow: `0 0 20px ${T.accentGlow}`,
-          }}>↓ INSTALL</button>
+          }}>↓ {storeInstallLabel(app)}</button>
         </div>
       </div>}
     </div>
@@ -2311,24 +2070,6 @@ function App() {
 
 
 
-  /* ─── ?host= URL parameter: register server on open ─── */
-  useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const hostParam = params.get('host');
-      if (!hostParam) return;
-      const h = sanitizeHost(hostParam);
-      if (!h) return;
-
-      addBazaarServer(h);
-
-      // Clean the URL without reloading
-      const url = new URL(window.location);
-      url.searchParams.delete('host');
-      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
-    } catch { /* in-app browsers may restrict URL APIs — fail silently */ }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
   /* ─── ?app=<appId> deep-link: open detail page on mount ─── */
   useEffect(() => {
     if (publicApps.length === 0) return;
@@ -2359,13 +2100,7 @@ function App() {
   }, [selectedId]);
 
   const onInstall = useCallback((app) => {
-    if (!canStoreInstall(app)) return;
-    if (DEVELOPMENT_EDITION) {
-      const url = installUrl(DEVELOPMENT_SHELL_ORIGIN, app);
-      if (url) window.open(url, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    setInstallModalApp(app);
+    if (canStoreInstall(app)) setInstallModalApp(app);
   }, []);
 
   const categories = useMemo(() => {
@@ -2441,13 +2176,11 @@ function App() {
                 fontFamily: "'JetBrains Mono', monospace",
                 letterSpacing: ".12em", textTransform: "uppercase",
               }}>
-                APP BAZAAR{DEVELOPMENT_EDITION ? ' · DEVELOPMENT' : ''}
+                APP BAZAAR
               </span>
             </h1>
             {/* Get Melusina CTA */}
-            <button onClick={() => DEVELOPMENT_EDITION
-              ? window.open(DEVELOPMENT_SHELL_ORIGIN, '_blank', 'noopener,noreferrer')
-              : setShowGetMelusina(true)} style={{
+            <button onClick={() => setShowGetMelusina(true)} style={{
               display: 'inline-flex', alignItems: 'center', gap: 6,
               padding: '8px 16px', borderRadius: 3,
               background: `linear-gradient(135deg, ${T.green}18, ${T.cyan}12)`,
@@ -2459,7 +2192,7 @@ function App() {
             }}
               onMouseEnter={(e) => { e.currentTarget.style.boxShadow = `0 0 15px ${T.greenGlow}`; e.currentTarget.style.borderColor = T.green + '88'; }}
               onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.borderColor = T.green + '55'; }}
-            >{DEVELOPMENT_EDITION ? 'OPEN SHELL' : 'GET MELUSINA'}</button>
+            >GET MELUSINA</button>
           </div>
 
           {/* Search */}
@@ -2521,15 +2254,6 @@ function App() {
 
       {/* grid */}
       <main style={{ maxWidth: 1440, margin: "0 auto", padding: "20px 24px 80px" }}>
-        {DEVELOPMENT_EDITION && (
-          <section className="appstall-entry" aria-labelledby="appstall-title">
-            <div>
-              <h2 id="appstall-title">AppStall</h2>
-              <p>Private catalogs for custom Melusina apps.</p>
-            </div>
-            <a href={`${DEVELOPMENT_SHELL_ORIGIN}/appstalls`}>Open AppStall</a>
-          </section>
-        )}
         {appNotFound && (
           <div role="status" style={{
             margin: "0 0 16px", padding: "12px 16px",

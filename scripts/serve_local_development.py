@@ -12,6 +12,10 @@ def public_file(path, dist, stage, sources):
     parts = path.split("/")
     if ".." in parts or "\\" in path or "\0" in path:
         return None
+    if path == "/installation-policy.json":
+        # Only the reviewed UI build provides installation policy.
+        policy = dist / "installation-policy.json"
+        return policy if not policy.is_symlink() else None
     if path == "/":
         return dist / "index.html"
     if path == "/apps/index.json":
@@ -35,14 +39,6 @@ def public_file(path, dist, stage, sources):
 def handler_for(dist, stage, sources):
     class PublicDevelopmentHandler(SimpleHTTPRequestHandler):
         def do_GET(self):
-            if urlsplit(self.path).path == "/installation-policy.json":
-                data = b"{}\n"
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
-                return
             file = public_file(self.path, dist, stage, sources)
             if file is None or not file.is_file():
                 self.send_error(404)

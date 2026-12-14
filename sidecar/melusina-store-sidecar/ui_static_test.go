@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -88,11 +90,6 @@ func TestGovernedUIClosesOverStaleDistDir(t *testing.T) {
 		t.Fatalf("catalog image did not retain DistDir ownership: HTTP %d %q", image.Code, image.Body.String())
 	}
 
-	installer := serve(httptest.NewRequest(http.MethodGet, "/update/install.sh", nil))
-	if installer.Code != http.StatusOK || strings.Contains(installer.Body.String(), "hrbrlife.github.io/melusina-static-store") {
-		t.Fatalf("embedded installer = HTTP %d and still names retired Pages=%t", installer.Code, strings.Contains(installer.Body.String(), "hrbrlife.github.io/melusina-static-store"))
-	}
-
 	policy := serve(httptest.NewRequest(http.MethodGet, "/installation-policy.json", nil))
 	if policy.Code != http.StatusOK || policy.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("embedded installation policy = HTTP %d cache=%q", policy.Code, policy.Header().Get("Cache-Control"))
@@ -116,6 +113,43 @@ func TestGovernedUIClosesOverStaleDistDir(t *testing.T) {
 	}
 	if got := entries["svky21qh5k95fg96zzkpvfcjxncq6z1mkmgguchcdpq8as0km90h"]; got["audience"] != "workspace" || got["install_mode"] != "self-service" || got["pearl_role"] != "workspace" || got["client_access"] != "self-owned" || got["admin_surface"] != "same-pearl" {
 		t.Fatalf("Claude-Melusina embedded installation policy = %#v", got)
+	}
+}
+
+func TestRouterReservesLegacyInstallerPath(t *testing.T) {
+	dist := t.TempDir()
+	path := "/" + legacyInstallerFile
+	shadow := filepath.Join(dist, legacyInstallerFile)
+	if err := os.MkdirAll(filepath.Dir(shadow), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(shadow, []byte("stale installer"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	embedded, err := fs.ReadFile(governedUI, "ui/"+legacyInstallerFile)
+	router := newRouter(Config{DistDir: dist}, nil, nil, nil)
+	get := httptest.NewRecorder()
+	router.ServeHTTP(get, httptest.NewRequest(http.MethodGet, path, nil))
+	head := httptest.NewRecorder()
+	router.ServeHTTP(head, httptest.NewRequest(http.MethodHead, path, nil))
+	if omitLegacyInstaller {
+		if !errors.Is(err, fs.ErrNotExist) {
+			t.Fatalf("estate installer must be absent from embedded UI, got %v", err)
+		}
+		if get.Code != http.StatusNotFound || head.Code != http.StatusNotFound {
+			t.Fatalf("estate installer GET = %d, HEAD = %d, want 404", get.Code, head.Code)
+		}
+		return
+	}
+	if err != nil {
+		t.Fatalf("read embedded installer: %v", err)
+	}
+	if get.Code != http.StatusOK || get.Body.String() != string(embedded) ||
+		strings.Contains(get.Body.String(), "hrbrlife.github.io/melusina-static-store") {
+		t.Fatalf("standard installer GET = %d, want governed script", get.Code)
+	}
+	if head.Code != http.StatusOK || head.Body.Len() != 0 || head.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("standard installer HEAD = %d, bytes = %d, cache = %q", head.Code, head.Body.Len(), head.Header().Get("Cache-Control"))
 	}
 }
 
@@ -157,11 +191,13 @@ func TestRouterServesRuntimeContractSchemaFromGovernedRelease(t *testing.T) {
 
 func TestUIManifestFailsClosedOnHashMutation(t *testing.T) {
 	files := fstest.MapFS{
-		"UI-MANIFEST.json": &fstest.MapFile{Data: []byte(`{"schema":"melusina-store-sidecar-ui-v1","files":[{"path":"index.html","sha256":"0000000000000000000000000000000000000000000000000000000000000000","bytes":5}]}`)},
+		"UI-MANIFEST.json": &fstest.MapFile{Data: []byte(`{"schema":"melusina-store-sidecar-ui-v1","files":[{"path":"index.html","sha256":"0000000000000000000000000000000000000000000000000000000000000000","bytes":5},{"path":"update/install.sh","sha256":"0000000000000000000000000000000000000000000000000000000000000000","bytes":1}]}`)},
 		"index.html":       &fstest.MapFile{Data: []byte("hello")},
 	}
-	if _, err := newUIStatic(files); err == nil || !strings.Contains(err.Error(), "check=ui_manifest") {
-		t.Fatalf("hash-mutated UI manifest was accepted: %v", err)
+	for _, omitInstaller := range []bool{false, true} {
+		if _, err := newUIStatic(files, omitInstaller); err == nil || !strings.Contains(err.Error(), "hash or size mismatch") {
+			t.Fatalf("hash-mutated UI manifest was accepted with omitInstaller=%t: %v", omitInstaller, err)
+		}
 	}
 }
 

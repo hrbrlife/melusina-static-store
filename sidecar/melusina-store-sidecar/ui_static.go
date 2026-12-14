@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"crypto/sha256"
-	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -17,16 +16,10 @@ import (
 )
 
 const (
-	uiManifestName   = "UI-MANIFEST.json"
-	uiManifestSchema = "melusina-store-sidecar-ui-v1"
+	uiManifestName      = "UI-MANIFEST.json"
+	uiManifestSchema    = "melusina-store-sidecar-ui-v1"
+	legacyInstallerFile = "update/install.sh"
 )
-
-// governedUI contains the generated Bazaar shell. It is compiled into the
-// governed sidecar ELF, so a release cannot switch the server binary while
-// leaving a different root UI in a mutable DistDir.
-//
-//go:embed ui
-var governedUI embed.FS
 
 type uiManifest struct {
 	Schema string           `json:"schema"`
@@ -51,10 +44,10 @@ func newGovernedUIStatic() (*uiStatic, error) {
 	if err != nil {
 		return nil, fmt.Errorf("check=ui_manifest: embedded ui root: %w", err)
 	}
-	return newUIStatic(root)
+	return newUIStatic(root, omitLegacyInstaller)
 }
 
-func newUIStatic(root fs.FS) (*uiStatic, error) {
+func newUIStatic(root fs.FS, omitLegacyInstaller bool) (*uiStatic, error) {
 	raw, err := fs.ReadFile(root, uiManifestName)
 	if err != nil {
 		return nil, fmt.Errorf("check=ui_manifest: read %s: %w", uiManifestName, err)
@@ -91,6 +84,15 @@ func newUIStatic(root fs.FS) (*uiStatic, error) {
 			return nil, fmt.Errorf("check=ui_manifest: duplicate path %q", entry.Path)
 		}
 		declared[entry.Path] = entry
+	}
+	if omitLegacyInstaller {
+		// The source manifest also describes the standard build. Require
+		// its installer entry and exclude only that file from the estate
+		// projection. The walk below rejects it if it was embedded.
+		if _, exists := declared[legacyInstallerFile]; !exists {
+			return nil, fmt.Errorf("check=ui_manifest: installer missing from source manifest")
+		}
+		delete(declared, legacyInstallerFile)
 	}
 
 	actual := map[string]struct{}{}
@@ -143,7 +145,7 @@ func isUIPath(urlPath string) bool {
 		return false
 	}
 	switch urlPath {
-	case "/", "/index.html", "/manifest.json", "/sw.js", "/installation-policy.json", "/update/install.sh":
+	case "/", "/index.html", "/manifest.json", "/sw.js", "/installation-policy.json", "/" + legacyInstallerFile:
 		return true
 	}
 	return strings.HasPrefix(urlPath, "/assets/") || strings.HasPrefix(urlPath, "/icons/")
@@ -174,7 +176,7 @@ func (h *uiStatic) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if contentType := mime.TypeByExtension(path.Ext(name)); contentType != "" {
 		w.Header().Set("Content-Type", contentType)
 	}
-	if name == "index.html" || name == "sw.js" || name == "manifest.json" || name == "installation-policy.json" || name == "update/install.sh" {
+	if name == "index.html" || name == "sw.js" || name == "manifest.json" || name == "installation-policy.json" || name == legacyInstallerFile {
 		w.Header().Set("Cache-Control", "no-store")
 	} else if strings.HasPrefix(name, "assets/") {
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")

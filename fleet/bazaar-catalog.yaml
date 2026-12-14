@@ -643,14 +643,14 @@ groups:
       paint-bureau:
         appId: q4332kctv72tw70z8cgfk0adxve57p12fe34vfyhcftactv6w360
         source_path: paint-bureau
-        # Audit-repair v2.0.36/appVersion-29 source pin only; the existing release hold remains authoritative.
+        # Commissioned source pin retained until the next candidate is selected.
         source_commit: b4264407a67cc5b01101a3c7dc99fa3b3baffb54
         reconciliation_state: source-pinned
         publish_slug: paint-bureau
         catalog_name: Bureau Paint
         live_version: 2.0.34
-        # Owner requested AiLagoon vision composition before this release.
-        release_state: hold
+        # Owner lifted the AiLagoon release hold on 2026-12-14.
+        release_state: ready
         source_selection_state: direct-dev-verified
         source_selection_receipt: prepublish-selections/q4332kctv72tw70z8cgfk0adxve57p12fe34vfyhcftactv6w360.json
         catalog_developer: hrbrlife

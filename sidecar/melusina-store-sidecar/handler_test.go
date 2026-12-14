@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -550,6 +551,70 @@ func TestAppStageCapacityRefusesBeforeNonceClaimAndRetrySucceeds(t *testing.T) {
 	retry := doStagePublish(t, svc, jsonPublishBody(t, envelope, release, fixture.spk, fixture.metadata))
 	if retry.Code != http.StatusOK {
 		t.Fatalf("same envelope was consumed by capacity refusal: %d %s", retry.Code, retry.Body.String())
+	}
+}
+
+func TestAppStageRequiresGovernedInstallationPolicyBeforeClaim(t *testing.T) {
+	cfg, _ := testConfig(t)
+	cfg.CatalogRepoRoot = t.TempDir()
+	op := newTestIdentity(t, "policy-stage-operator", cfg.LicenseNFTMint, cfg.Domain)
+	fixture := buildValidFixture(t, cfg, randPubkeyB58(t))
+	seedSlot(t, cfg.CatalogRepoRoot, "hrbrlife", "policy-stage", "app", fixture.metadata)
+	chain := newMockChainReader()
+	fixture.pinAccept(chain, operatorSignPub32(t, op))
+	svc := newTestService(t, cfg, chain, op)
+	svc.assembler = NewGovernedCatalogAssembler(cfg.CatalogRepoRoot, svc.cfg.DistDir)
+	publisher := newTestIdentity(t, "policy-stage-publisher", randPubkeyB58(t), "publisher.example.org")
+	svc.cfg.Policy.AcceptPublishers = []string{publisher.Public().SignPubkeyB58}
+	now := time.Now().UTC().Truncate(time.Millisecond)
+	svc.now = func() time.Time { return now }
+	appID := metadataAppID(fixture.metadata)
+	publishedPolicies, err := embeddedInstallationPolicies()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := publishedPolicies[appID]; exists {
+		t.Fatal("the fixture must be outside the compiled policy table")
+	}
+	readStage := func() []string {
+		t.Helper()
+		entries, err := os.ReadDir(svc.cfg.PrivateStageDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var names []string
+		for _, entry := range entries {
+			names = append(names, entry.Name())
+		}
+		return names
+	}
+	before := readStage()
+	active, err := svc.catalogGenerations.ResolveCurrent()
+	if err != nil {
+		t.Fatal(err)
+	}
+	release := mustJSON(t, fixture.rel)
+	envelope := signPublishForRoute(t, publisher, op.Public(), fixture.spk, release, "/publish/stage", now, 5*time.Minute, "policy-stage-retry")
+	stage := func() *httptest.ResponseRecorder {
+		return doStagePublish(t, svc, jsonPublishBody(t, envelope, release, fixture.spk, fixture.metadata))
+	}
+	if result := stage(); result.Code != http.StatusConflict || !strings.Contains(result.Body.String(), "check=installation_policy") {
+		t.Fatalf("held first stage = %d: %s", result.Code, result.Body.String())
+	}
+	if after := readStage(); !slices.Equal(before, after) {
+		t.Fatalf("held app wrote stage data: %v -> %v", before, after)
+	}
+	if current, err := svc.catalogGenerations.ResolveCurrent(); err != nil || current.Root != active.Root {
+		t.Fatalf("held stage changed the catalog selection: %v", err)
+	}
+	// Represent a later reviewed policy release. The original signed request
+	// must still stage because the earlier refusal never claimed its nonce.
+	svc.assembler = newCatalogAssembler(svc.cfg.DistDir, func() (map[string]governedInstallationPolicy, error) {
+		return map[string]governedInstallationPolicy{appID: {Audience: "workspace", InstallMode: "owner-provisions",
+			PearlRole: "workspace", ClientAccess: "scoped-share", AdminSurface: "same-pearl"}}, nil
+	})
+	if result := stage(); result.Code != http.StatusOK {
+		t.Fatalf("same request after policy admission = %d: %s", result.Code, result.Body.String())
 	}
 }
 

@@ -24,6 +24,11 @@ type CatalogAssembler struct {
 }
 
 var errCatalogIndexCapacity = errors.New("projected catalog index exceeds bounded size")
+var errCatalogInstallationPolicyMissing = errors.New("no governed installation policy for first publish")
+
+type catalogDocument struct {
+	Apps []map[string]any `json:"apps"`
+}
 
 type catalogProjection struct {
 	appID      string
@@ -61,6 +66,53 @@ func (a *CatalogAssembler) withDistDir(distDir string) *CatalogAssembler {
 
 func (a *CatalogAssembler) projectCatalogIndex(snapshot AppCatalogSnapshot, spk, release, metadata []byte) (catalogProjection, error) {
 	return projectCatalogIndexWithFirstPublishPolicy(snapshot, spk, release, metadata, a.firstPublishPolicyProvider)
+}
+
+func readCatalogDocument(snapshot AppCatalogSnapshot) (catalogDocument, error) {
+	var index catalogDocument
+	body, err := readSnapshotFileBounded(snapshot, "apps/index.json", maxAppCatalogJSONBytes)
+	if errors.Is(err, os.ErrNotExist) {
+		return index, nil
+	}
+	if err != nil {
+		return index, fmt.Errorf("read existing app index: %w", err)
+	}
+	if err := json.Unmarshal(body, &index); err != nil {
+		return index, fmt.Errorf("decode existing app index: %w", err)
+	}
+	return index, nil
+}
+
+func catalogInstallationPolicy(index catalogDocument, appID string, firstPublishPolicies func() (map[string]governedInstallationPolicy, error)) (*governedInstallationPolicy, error) {
+	var current *governedInstallationPolicy
+	for _, row := range index.Apps {
+		if id, _ := row["appId"].(string); id != appID {
+			continue
+		}
+		raw, present := row["installation"]
+		policy, valid, err := readGovernedInstallationPolicy(raw, present)
+		if err != nil {
+			return nil, fmt.Errorf("existing catalog policy for app %s: %w", appID, err)
+		}
+		if valid {
+			current = &policy
+		}
+	}
+	if current != nil || firstPublishPolicies == nil {
+		return current, nil
+	}
+	policies, err := firstPublishPolicies()
+	if err != nil {
+		return nil, fmt.Errorf("load governed installation policy for first publish: %w", err)
+	}
+	policy, ok := policies[appID]
+	if !ok {
+		return nil, fmt.Errorf("%w app %s", errCatalogInstallationPolicyMissing, appID)
+	}
+	if !validGovernedInstallationPolicy(policy) {
+		return nil, fmt.Errorf("governed installation policy is invalid for first publish app %s", appID)
+	}
+	return &policy, nil
 }
 
 // AssemblePublishedApp writes immutable package/signature/attestation bytes,
@@ -245,44 +297,22 @@ func projectCatalogIndexWithFirstPublishPolicy(snapshot AppCatalogSnapshot, spk,
 		row["updatedAt"] = signedAt * 1000
 	}
 
-	index := struct {
-		Apps []map[string]any `json:"apps"`
-	}{}
-	if body, err := readSnapshotFileBounded(snapshot, "apps/index.json", maxAppCatalogJSONBytes); err == nil {
-		if err := json.Unmarshal(body, &index); err != nil {
-			return zero, fmt.Errorf("decode existing app index: %w", err)
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return zero, fmt.Errorf("read existing app index: %w", err)
+	index, err := readCatalogDocument(snapshot)
+	if err != nil {
+		return zero, err
+	}
+	policy, err := catalogInstallationPolicy(index, appID, firstPublishPolicyProvider)
+	if err != nil {
+		return zero, err
+	}
+	if policy != nil {
+		row["installation"] = policy.catalogValue()
 	}
 	kept := index.Apps[:0]
-	var preservedInstallation *governedInstallationPolicy
 	for _, existing := range index.Apps {
-		if existingID, _ := existing["appId"].(string); existingID == appID {
-			rawPolicy, hasPolicy := existing["installation"]
-			policy, present, err := readGovernedInstallationPolicy(rawPolicy, hasPolicy)
-			if err != nil {
-				return zero, fmt.Errorf("existing catalog policy for app %s: %w", appID, err)
-			}
-			if present {
-				preservedInstallation = &policy
-			}
-			continue
+		if id, _ := existing["appId"].(string); id != appID {
+			kept = append(kept, existing)
 		}
-		kept = append(kept, existing)
-	}
-	if preservedInstallation != nil {
-		row["installation"] = preservedInstallation.catalogValue()
-	} else if firstPublishPolicyProvider != nil {
-		policies, err := firstPublishPolicyProvider()
-		if err != nil {
-			return zero, fmt.Errorf("load governed installation policy for first publish: %w", err)
-		}
-		policy, ok := policies[appID]
-		if !ok {
-			return zero, fmt.Errorf("no governed installation policy for first publish app %s", appID)
-		}
-		row["installation"] = policy.catalogValue()
 	}
 	index.Apps = append(kept, row)
 	sort.Slice(index.Apps, func(i, j int) bool {

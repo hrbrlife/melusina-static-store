@@ -531,8 +531,8 @@ func (s *publishService) handleAppStage(w http.ResponseWriter, r *http.Request, 
 	if rejectReceiveBypass(w) {
 		return
 	}
-	if s.cr == nil || s.operator == nil {
-		http.Error(w, "publish stage gate not initialized (no chain reader / operator identity)", http.StatusServiceUnavailable)
+	if s.cr == nil || s.operator == nil || s.assembler == nil {
+		http.Error(w, "publish stage gate not initialized", http.StatusServiceUnavailable)
 		return
 	}
 
@@ -584,9 +584,33 @@ func (s *publishService) handleAppStage(w http.ResponseWriter, r *http.Request, 
 		http.Error(w, err.Error(), http.StatusForbidden)
 		return
 	}
-	if _, err := resolveAppSlot(s.cfg.CatalogRepoRoot, metadataAppID(preflight.metadata), preflight.hint); err != nil {
+	appID := metadataAppID(preflight.metadata)
+	if _, err := resolveAppSlot(s.cfg.CatalogRepoRoot, appID, preflight.hint); err != nil {
 		http.Error(w, "check=slot: "+err.Error(), slotErrorStatus(err))
 		return
+	}
+	// An operator can register a release on chain after receiving a stage
+	// receipt. Check the same governed policy that promotion requires before
+	// claiming that nonce or retaining preparation evidence.
+	if s.assembler.firstPublishPolicyProvider != nil {
+		snapshot, err := s.catalogGenerations.ResolveCurrent()
+		if err != nil {
+			http.Error(w, "check=catalog_generation: resolve current: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+		index, err := readCatalogDocument(snapshot)
+		if err != nil {
+			http.Error(w, "check=installation_policy: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if _, err := catalogInstallationPolicy(index, appID, s.assembler.firstPublishPolicyProvider); err != nil {
+			status := http.StatusInternalServerError
+			if errors.Is(err, errCatalogInstallationPolicyMissing) {
+				status = http.StatusConflict
+			}
+			http.Error(w, "check=installation_policy: "+err.Error(), status)
+			return
+		}
 	}
 	manifest, err := buildStagedAppManifestWithRuntimeContract(preflight.spk, preflight.metadata, preflight.releaseBytes, preflight.runtimeContract, preflight.release, preflight.hint, lockedNow)
 	if err != nil {
@@ -813,6 +837,10 @@ func (s *publishService) handleAppPublish(w http.ResponseWriter, r *http.Request
 	}
 	projection, err := s.assembler.projectCatalogIndex(activeGeneration, spk, preflight.releaseBytes, metadata)
 	if err != nil {
+		if errors.Is(err, errCatalogInstallationPolicyMissing) {
+			http.Error(w, "check=installation_policy: "+err.Error(), http.StatusConflict)
+			return
+		}
 		status := http.StatusInternalServerError
 		if errors.Is(err, errCatalogIndexCapacity) {
 			status = http.StatusInsufficientStorage

@@ -1,14 +1,19 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	primitives "github.com/melusina-os/melusina-solana-primitives"
 )
 
 const testStoreAuthority = "11111111111111111111111111111111"
+
+var testRegistryProgram = (primitives.Pubkey{1, 2, 3}).Base58()
 
 func writeTmpConfig(t *testing.T, content string) string {
 	t.Helper()
@@ -16,11 +21,21 @@ func writeTmpConfig(t *testing.T, content string) string {
 	if !strings.HasSuffix(trimmed, "}") {
 		t.Fatalf("test config is not a JSON object")
 	}
-	// Every existing config-focused test gets a valid shared-authority tuple so
-	// it can continue to isolate the validation rule it names. A dedicated test
-	// below covers the new required field.
+	// Give fixtures valid authority coordinates so they exercise the named
+	// validation rule in both release build flavors.
 	content = strings.TrimSuffix(trimmed, "}") + `,"release_squads_authority":{"multisig":"` + testStoreAuthority + `","vault":"` + testStoreAuthority + `","program_id":"` + testStoreAuthority + `"}}`
-	return writeRawTmpConfig(t, content)
+	var doc map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(content), &doc); err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := doc["program_id"]; !exists {
+		doc["program_id"], _ = json.Marshal(testRegistryProgram)
+	}
+	raw, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return writeRawTmpConfig(t, string(raw))
 }
 
 func writeRawTmpConfig(t *testing.T, content string) string {
@@ -33,14 +48,14 @@ func writeRawTmpConfig(t *testing.T, content string) string {
 }
 
 func TestLoadConfig_RequiresSharedReleaseSquadsAuthority(t *testing.T) {
-	_, err := LoadConfig(writeRawTmpConfig(t, `{"license_nft_mint":"LIC","domain":"store.example.org"}`))
+	_, err := LoadConfig(writeRawTmpConfig(t, `{"license_nft_mint":"LIC","domain":"store.example.org","program_id":"`+testRegistryProgram+`"}`))
 	if err == nil || !strings.Contains(err.Error(), "release_squads_authority.multisig") {
 		t.Fatalf("missing shared authority error = %v", err)
 	}
 }
 
 func TestLoadConfig_DefaultBazaarPinsOneSquadsAuthority(t *testing.T) {
-	base := `{"license_nft_mint":"LIC","domain":"bazaar.melusina-os.org","release_squads_authority":{"multisig":"` + defaultBazaarSquadsMultisig + `","vault":"` + defaultBazaarSquadsVault + `","program_id":"` + defaultBazaarSquadsProgramID + `","threshold":3,"member_count":4}}`
+	base := `{"license_nft_mint":"LIC","domain":"bazaar.melusina-os.org","program_id":"` + testRegistryProgram + `","release_squads_authority":{"multisig":"` + defaultBazaarSquadsMultisig + `","vault":"` + defaultBazaarSquadsVault + `","program_id":"` + defaultBazaarSquadsProgramID + `","threshold":3,"member_count":4}}`
 	if _, err := LoadConfig(writeRawTmpConfig(t, base)); err != nil {
 		t.Fatalf("fixed default Bazaar authority rejected: %v", err)
 	}
@@ -60,9 +75,6 @@ func TestLoadConfig_ValidAppliesDefaults(t *testing.T) {
 	}
 	if cfg.RootStoreURL != "https://melusina-os.org" {
 		t.Errorf("RootStoreURL default = %q", cfg.RootStoreURL)
-	}
-	if cfg.ProgramID != defaultLicenseProgramID {
-		t.Errorf("ProgramID default = %q", cfg.ProgramID)
 	}
 	if cfg.ListenAddr != ":8443" {
 		t.Errorf("ListenAddr default = %q", cfg.ListenAddr)

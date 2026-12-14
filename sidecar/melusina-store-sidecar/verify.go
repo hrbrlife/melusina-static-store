@@ -14,13 +14,6 @@ import (
 	primitives "github.com/melusina-os/melusina-solana-primitives"
 )
 
-const defaultLicenseProgramID = "7anRCW8UAFwdSAAxkrK7TmptukNKY74nZrNPfRKzzWLb"
-
-// programID is the license-registry program the federated store verifies
-// against (FEDERATED-STORE-MVP §1). It defaults to the current devnet registry
-// and is overwritten from validated operator config at process boot.
-var programID = mustPubkey(defaultLicenseProgramID)
-
 func mustPubkey(s string) pda.Pubkey {
 	p, err := primitives.PubkeyFromBase58(s)
 	if err != nil {

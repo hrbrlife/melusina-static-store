@@ -323,8 +323,15 @@ func LoadConfig(path string) (Config, error) {
 	if cfg.ProgramID == "" {
 		cfg.ProgramID = defaultLicenseProgramID
 	}
-	if _, err := primitives.PubkeyFromBase58(cfg.ProgramID); err != nil {
+	if cfg.ProgramID == "" {
+		return cfg, fmt.Errorf("config: program_id is required")
+	}
+	registry, err := primitives.PubkeyFromBase58(cfg.ProgramID)
+	if err != nil {
 		return cfg, fmt.Errorf("config: program_id is invalid: %w", err)
+	}
+	if defaultLicenseProgramID == "" && registry == (primitives.Pubkey{}) {
+		return cfg, fmt.Errorf("config: program_id must identify a license registry")
 	}
 	if err := cfg.normalizeReleaseSquadsAuthority(); err != nil {
 		return cfg, err

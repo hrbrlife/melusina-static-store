@@ -772,7 +772,7 @@ func TestGenesisDistInitCommandChild(t *testing.T) {
 func testGenesisDistConfig(t *testing.T, base, dist string) string {
 	t.Helper()
 	config, _ := testConfig(t)
-	config.ProgramID = testStoreAuthority
+	config.ProgramID = testRegistryProgram
 	config.DistDir = dist
 	config.CatalogRepoRoot = filepath.Join(base, "catalog-source")
 	config.PrivateStageDir = filepath.Join(base, "private")

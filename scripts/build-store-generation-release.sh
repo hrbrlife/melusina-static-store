@@ -21,14 +21,14 @@ done
   echo "--version must be an explicit semver-like release version" >&2; exit 2; }
 [[ -n "$OUT_DIR" ]] || { echo "--out-dir is required" >&2; exit 2; }
 binary_names=(melusina-store-sidecar boot-identity-prep melusina-update-controller verify-installer-release)
-identity_prep_tags=()
+estate_tags=()
 bootstrap_build="${MELUSINA_STORE_BOOTSTRAP_BUILD:-}"
 build_flavor_field=""
 case "$bootstrap_build" in
   "") ;;
   1)
     binary_names+=(evidence-pack-custody)
-    identity_prep_tags=(-tags estate_bootstrap)
+    estate_tags=(-tags estate_bootstrap)
     build_flavor_field=',"buildFlavor":"estate-bootstrap"'
     ;;
   *) echo "MELUSINA_STORE_BOOTSTRAP_BUILD must be empty or 1" >&2; exit 2 ;;
@@ -105,13 +105,13 @@ build_once() {
     export GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 GO111MODULE=on
     export GOFIPS140=off GO_EXTLINK_ENABLED=0 GOCACHEPROG= GOFLAGS= GOENV=off
     export GOWORK=off GOTOOLCHAIN=local SOURCE_DATE_EPOCH="$SOURCE_EPOCH" TMPDIR="$BUILD_TMPDIR"
-    go build -mod=vendor -trimpath -ldflags "-buildid= -X main.Version=$VERSION" \
+    go build -mod=vendor -trimpath "${estate_tags[@]}" -ldflags "-buildid= -X main.Version=$VERSION" \
       -o "$stage/bin/melusina-store-sidecar" .
     # The first-install deployer must derive the SidecarIdentity register
     # material from this exact archive ELF, TLS certificate and shard set.
     # Package the canonical preparer rather than asking deployment code to
     # reconstruct its JSON or build Go on the target.
-    go build -mod=vendor -trimpath "${identity_prep_tags[@]}" -ldflags "-buildid=" \
+    go build -mod=vendor -trimpath "${estate_tags[@]}" -ldflags "-buildid=" \
       -o "$stage/bin/boot-identity-prep" ./cmd/boot-identity-prep
     # The controller is intentionally a separate root-owned process, but it is
     # built from the exact source revision as the Store it will govern.  The

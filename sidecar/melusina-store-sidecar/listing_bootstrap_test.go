@@ -97,6 +97,10 @@ func TestValidateListingBootstrapStateRejectsIncompleteTerminalState(t *testing.
 }
 
 func TestBuildRegisterStoreReleaseListingTransactionBindsProvidedAuthorization(t *testing.T) {
+	previousProgram := programID
+	t.Cleanup(func() { programID = previousProgram })
+	setProgramIDFromConfig(testRegistryProgram)
+
 	operator := newTestIdentity(t, "store", randPubkeyB58(t), "store.example.org")
 	storeAuthority := pda.Pubkey(operatorSignPub32(t, operator))
 	listing := listingTestPubkey(t)
@@ -132,6 +136,9 @@ func TestBuildRegisterStoreReleaseListingTransactionBindsProvidedAuthorization(t
 		if !bytes.Equal(message[offset:offset+32], want[:]) {
 			t.Fatalf("account %d did not bind the expected key", index)
 		}
+	}
+	if key := message[4+6*32 : 4+7*32]; !bytes.Equal(key, programID[:]) {
+		t.Fatal("transaction carries a program other than the configured license registry")
 	}
 
 	// Header + seven account keys + recent blockhash + one instruction. The

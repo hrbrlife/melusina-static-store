@@ -38,3 +38,18 @@ test("foreign, mismatched and malformed package targets stay closed", () => {
     assert.equal(alphaInstallUrl({ ...app, packageId: id }), null);
   }
 });
+
+test("Alpha only installs from the canonical Bazaar origin", () => {
+  const pkg = "/packages/" + packageId;
+  assert.equal(ALPHA_STORE, "https://bazaar.alpha.pbay.lu");
+  for (const suffix of ["", ".spk"]) {
+    const link = "https://bazaar.alpha.pbay.lu" + pkg + suffix;
+    const dest = new URL(alphaInstallUrl({ ...app, packageUrl: link }));
+    assert.equal(dest.origin, "https://alpha.pbay.lu");
+    assert.equal(dest.searchParams.get("url"), link);
+  }
+  for (const origin of ["https://store.alpha.pbay.lu", "http://bazaar.alpha.pbay.lu",
+    "https://bazaar.alpha.pbay.lu.invalid", "https://alpha.pbay.lu"]) {
+    assert.equal(alphaInstallUrl({ ...app, packageUrl: origin + pkg }), null);
+  }
+});

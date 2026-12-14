@@ -3,7 +3,7 @@
 import { canStoreInstall, isVisibleInPublicBazaar } from "./installation-policy.js";
 
 export const ALPHA_SHELL = "https://alpha.pbay.lu";
-export const ALPHA_STORE = "https://store.alpha.pbay.lu";
+export const ALPHA_STORE = "https://bazaar.alpha.pbay.lu";
 
 export function alphaInstallUrl(app) {
   if (!canStoreInstall(app) || !isVisibleInPublicBazaar(app)) return null;

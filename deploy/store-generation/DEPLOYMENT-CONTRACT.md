@@ -23,10 +23,9 @@ receipt.
 
 ### Bootstrap release-set component
 
-The first-install archive is a bootstrap input. A signed
-`DesiredGeneration` is not: before the Store and its authority exist, the
-documented generation endpoint correctly returns `503`. A release set therefore
-stages the first-install component separately:
+The first-install archive is a bootstrap input. The generation endpoint
+returns `503` until the Store has an active authority and a signed
+`DesiredGeneration`. A release set stages the first-install component separately:
 
 ```sh
 ./scripts/build-store-bootstrap-component.sh \
@@ -42,11 +41,16 @@ generation-archive digest, builder provenance digest, and every regular member
 digest. It never accepts a nested archive as sufficient evidence: the release
 assembler must inspect each inner member before it can sign a manifest.
 
-This packaging step does **not** make the current Store templates estate-clean.
-Until the Store configuration renderer receives the enrolled estate profile and
-the foundation outputs it needs, a release-set scan must refuse a bootstrap
-component that still carries a retiring estate value. Do not hide that failure
-by treating a compressed outer byte stream as a clean Store release.
+The bootstrap flavor carries the input template for `estate-store-config-render`.
+The normal installer derives the actual input from the enrolled estate profile
+and authorized host facts. The bootstrap builder checks that the packaged
+executable provides that renderer before it emits a component. The release-set
+scan checks the uncompressed members for retiring estate values.
+
+The same build carries `bin/evidence-pack-custody` for the installer-managed
+private socket. The installer binds its executable and public roster digests
+through the signed runtime contract. The rollout supplies the roster.
+Pending enrollment serves refusal until the roster is commissioned.
 
 The archive includes `bin/boot-identity-prep` beside the store ELF. The
 deployer uses this exact, checksummed tool during its staged prepare phase to
@@ -81,21 +85,23 @@ paths. Before enabling the unit it must install or create:
    running ELF hash must match an Active `SidecarIdentityEntry` before startup.
 4. TLS files, including the certificate whose DER hash is pinned by the active
    sidecar identity.
-5. Four disjoint roots named in the config. The migration root must already
-   hold the root-owned mode-`0600` `writer.lock` and the governed catalog
-   bootstrap record. The private and catalog roots are mode `0700`, root-owned.
+5. Four disjoint roots named in the config. The private and migration roots
+   are root-owned and mode `0700`. On a virgin target `genesis-bootstrap`
+   creates the root-owned mode-`0600` `writer.lock` only after verifying the
+   operator and the empty first-install snapshot. A retry uses that same
+   lock. Startup and later operations require the existing lock.
 6. An independent root-owned writable `catalog_repo_root` and a
    genesis-compatible `dist-publish` snapshot before startup. The workspace is
    not the immutable Store source checkout and may be empty on a virgin target:
    the first governed app promotion supplies its declared
-   `developer/repo/slug` slot and atomically creates it. The initial served
-   snapshot contains the required namespaces and an empty `apps/index.json`,
-   with no pointer files. The versioned runtime-contract schema is served from
-   the governed sidecar ELF, not copied from this mutable snapshot. A copied
-   public catalog with pointers is **not** a writable first-install input unless
-   a separately governed import has created the exact matching durable
-   rollout/staged-release records: virgin genesis deliberately rejects pointers
-   with no rollout state.
+   `developer/repo/slug` slot and atomically creates it. The installer runs
+   `genesis-dist-init -config /etc/melusina/store/store.config.json` with the
+   archived executable to create the namespaces and the canonical empty
+   `apps/index.json`. Check the returned `indexSha256` against the initial
+   HTTPS readback. The command refuses an existing directory with
+   `genesis-dist-target-exists`. Virgin genesis refuses changed, extra or
+   missing snapshot members with `genesis-dist-skeleton-mismatch`. The
+   governed sidecar ELF serves the versioned runtime-contract schema.
 7. A root-owned component-registry entry for `melusina-store-sidecar`. Its
    `runtimeEnvFile` must be exactly
    `/var/lib/melusina-store/runtime/melusina-store-sidecar.env`, matching the

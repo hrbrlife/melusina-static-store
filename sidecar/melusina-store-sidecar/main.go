@@ -42,6 +42,10 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "genesis-dist-init" {
+		runGenesisDistInitSubcommand(os.Args[2:])
+		return
+	}
 	// Explicit genesis trust-root entrypoint (RRS_STORE_FRESH_BOOTSTRAP). It seals the
 	// honest first generation on a virgin target and EXITS — it never opens a listener.
 	// Selection is explicit (a subcommand), never a silent server-startup fallback.
@@ -300,14 +304,7 @@ func runGenesisBootstrapSubcommand(args []string) {
 		log.Fatalf("genesis-bootstrap requires a write-capable operator (boot_identity.shards_dir must be provisioned) — a first-publish trust root cannot be established read-only")
 	}
 
-	writerLockPath := filepath.Join(cfg.CatalogMigrationStateDir, "writer.lock")
-	writerLock, err := acquireExistingWriterLock(writerLockPath)
-	if err != nil {
-		log.Fatalf("catalog writer exclusion: %v", err)
-	}
-	defer writerLock.Close()
-
-	if err := runCatalogGenesisBootstrap(cfg, operator); err != nil {
+	if _, err := runCatalogGenesisBootstrap(cfg, operator); err != nil {
 		log.Fatalf("genesis bootstrap: %v", err)
 	}
 	log.Printf("genesis bootstrap complete: honest first-generation trust root sealed (no fabricated 1.0.3->1.0.4 migration); start the server to serve it")
@@ -326,9 +323,13 @@ func acquireExistingWriterLockOwned(path string, expectedUID, expectedGID uint32
 	if err != nil {
 		return nil, fmt.Errorf("open existing writer.lock: %w", err)
 	}
-	ok := false
+	return lockOpenedWriterLock(f, path, expectedUID, expectedGID)
+}
+
+func lockOpenedWriterLock(f *os.File, path string, expectedUID, expectedGID uint32) (*os.File, error) {
+	locked := false
 	defer func() {
-		if !ok {
+		if !locked {
 			_ = f.Close()
 		}
 	}()
@@ -360,6 +361,6 @@ func acquireExistingWriterLockOwned(path string, expectedUID, expectedGID uint32
 	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		return nil, fmt.Errorf("lock writer.lock exclusively: %w", err)
 	}
-	ok = true
+	locked = true
 	return f, nil
 }

@@ -336,15 +336,25 @@ func projectCatalogIndexWithFirstPublishPolicy(snapshot AppCatalogSnapshot, spk,
 			index.Apps[i] = m
 		}
 	}
-	body, err := json.MarshalIndent(index, "", "  ")
+	body, err := encodeCatalogIndex(index.Apps)
 	if err != nil {
 		return zero, fmt.Errorf("encode app index: %w", err)
 	}
-	body = append(body, '\n')
 	if len(body) > maxAppCatalogJSONBytes {
 		return zero, fmt.Errorf("%w: got %d bytes, cap %d", errCatalogIndexCapacity, len(body), maxAppCatalogJSONBytes)
 	}
 	return catalogProjection{appID: appID, packageID: packageID, indexBytes: body}, nil
+}
+
+func encodeCatalogIndex(apps []map[string]any) ([]byte, error) {
+	if apps == nil {
+		apps = []map[string]any{}
+	}
+	body, err := json.MarshalIndent(catalogDocument{Apps: apps}, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return append(body, '\n'), nil
 }
 
 // stripMongoUnsafeKeys removes every map key that Minimongo rejects on upsert —

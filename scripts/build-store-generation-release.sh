@@ -20,6 +20,17 @@ done
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z]+)*$ ]] || {
   echo "--version must be an explicit semver-like release version" >&2; exit 2; }
 [[ -n "$OUT_DIR" ]] || { echo "--out-dir is required" >&2; exit 2; }
+binary_names=(melusina-store-sidecar boot-identity-prep melusina-update-controller verify-installer-release)
+bootstrap_build="${MELUSINA_STORE_BOOTSTRAP_BUILD:-}"
+build_flavor_field=""
+case "$bootstrap_build" in
+  "") ;;
+  1)
+    binary_names+=(evidence-pack-custody)
+    build_flavor_field=',"buildFlavor":"estate-bootstrap"'
+    ;;
+  *) echo "MELUSINA_STORE_BOOTSTRAP_BUILD must be empty or 1" >&2; exit 2 ;;
+esac
 OUT_DIR="$(realpath -ms -- "$OUT_DIR")"
 OUT_PARENT="$(dirname "$OUT_DIR")"
 [[ ! -L "$OUT_PARENT" ]] || { echo "output parent must not be a symlink" >&2; exit 2; }
@@ -79,7 +90,7 @@ git -C "$ROOT" worktree add --detach "$W1" "$HEAD" >/dev/null
 git -C "$ROOT" worktree add --detach "$W2" "$HEAD" >/dev/null
 
 build_once() {
-  local work="$1" out="$2" stage="$2/stage" ui_manifest_sha
+  local work="$1" out="$2" stage="$2/stage" ui_manifest_sha name
   mkdir -p "$stage/bin" "$stage/systemd" "$stage/config"
   ui_manifest_sha="$(sha256sum "$work/sidecar/melusina-store-sidecar/ui/UI-MANIFEST.json" | awk '{print $1}')"
   [[ "$ui_manifest_sha" == "$UI_MANIFEST_SHA" ]] || {
@@ -113,6 +124,10 @@ build_once() {
     # assembled ad hoc on whatever workstation happens to run the install.
     go build -mod=vendor -trimpath -ldflags "-buildid=" \
       -o "$stage/bin/verify-installer-release" ./cmd/verify-installer-release
+    if [[ "$bootstrap_build" == 1 ]]; then
+      go build -mod=vendor -trimpath -ldflags "-buildid=" \
+        -o "$stage/bin/evidence-pack-custody" ./cmd/evidence-pack-custody
+    fi
   )
   install -m 0644 "$work/deploy/store-generation/melusina-store-sidecar.service" \
     "$stage/systemd/melusina-store-sidecar.service"
@@ -122,19 +137,25 @@ build_once() {
     "$stage/systemd/melusina-update-controller.service"
   install -m 0644 "$work/deploy/store-generation/melusina-update-controller.timer" \
     "$stage/systemd/melusina-update-controller.timer"
-  install -m 0644 "$work/deploy/store-generation/store.config.template.json" \
-    "$stage/config/store.config.template.json"
-  install -m 0644 "$work/deploy/store-generation/update-controller.config.template.json" \
-    "$stage/config/update-controller.config.template.json"
-  install -m 0644 "$work/deploy/store-generation/component-registry.template.json" \
-    "$stage/config/component-registry.template.json"
+  if [[ "$bootstrap_build" == 1 ]]; then
+    install -m 0644 "$work/deploy/store-generation/store-config-render-input.template.json" \
+      "$stage/config/store-config-render-input.template.json"
+  else
+    install -m 0644 "$work/deploy/store-generation/store.config.template.json" \
+      "$stage/config/store.config.template.json"
+    install -m 0644 "$work/deploy/store-generation/update-controller.config.template.json" \
+      "$stage/config/update-controller.config.template.json"
+    install -m 0644 "$work/deploy/store-generation/component-registry.template.json" \
+      "$stage/config/component-registry.template.json"
+  fi
   install -m 0644 "$work/deploy/store-generation/DEPLOYMENT-CONTRACT.md" \
     "$stage/DEPLOYMENT-CONTRACT.md"
-  printf '%s\n' "{\"schema\":\"melusina-store-generation-build-v1\",\"sourceCommit\":\"$HEAD\",\"version\":\"$VERSION\",\"sourceDateEpoch\":$SOURCE_EPOCH,\"goos\":\"linux\",\"goarch\":\"amd64\",\"cgoEnabled\":false,\"uiManifestSha256\":\"$ui_manifest_sha\",\"builds\":2,\"byteIdentical\":true}" \
+  printf '%s\n' "{\"schema\":\"melusina-store-generation-build-v1\",\"sourceCommit\":\"$HEAD\",\"version\":\"$VERSION\",\"sourceDateEpoch\":$SOURCE_EPOCH,\"goos\":\"linux\",\"goarch\":\"amd64\",\"cgoEnabled\":false$build_flavor_field,\"uiManifestSha256\":\"$ui_manifest_sha\",\"builds\":2,\"byteIdentical\":true}" \
     >"$stage/BUILD-PROVENANCE.json"
   find "$stage" -type d -exec chmod 0755 {} +
-  chmod 0755 "$stage/bin/melusina-store-sidecar" "$stage/bin/boot-identity-prep" \
-    "$stage/bin/melusina-update-controller" "$stage/bin/verify-installer-release"
+  local binary_paths=()
+  for name in "${binary_names[@]}"; do binary_paths+=("$stage/bin/$name"); done
+  chmod 0755 "${binary_paths[@]}"
   chmod 0644 "$stage/BUILD-PROVENANCE.json"
   find "$stage" -exec touch -h -d "@$SOURCE_EPOCH" {} +
   (
@@ -145,8 +166,7 @@ build_once() {
       | env -u XZ_OPT -u XZ_DEFAULTS xz --threads=1 --check=crc64 --lzma2=preset=9e -c \
         >"$out/store-generation-$VERSION.tar.xz"
   )
-  sha256sum "$stage/bin/melusina-store-sidecar" "$stage/bin/boot-identity-prep" \
-    "$stage/bin/melusina-update-controller" "$stage/bin/verify-installer-release" \
+  sha256sum "${binary_paths[@]}" \
     "$out/store-generation-$VERSION.tar.xz" \
     | sed "s#  $stage/bin/#  #; s#  $out/#  #" >"$out/SHA256SUMS"
 }
@@ -154,19 +174,17 @@ build_once() {
 mkdir -p "$TMP/out-1" "$TMP/out-2"
 build_once "$W1" "$TMP/out-1"
 build_once "$W2" "$TMP/out-2"
-cmp "$TMP/out-1/stage/bin/melusina-store-sidecar" "$TMP/out-2/stage/bin/melusina-store-sidecar"
-cmp "$TMP/out-1/stage/bin/boot-identity-prep" "$TMP/out-2/stage/bin/boot-identity-prep"
-cmp "$TMP/out-1/stage/bin/melusina-update-controller" "$TMP/out-2/stage/bin/melusina-update-controller"
-cmp "$TMP/out-1/stage/bin/verify-installer-release" "$TMP/out-2/stage/bin/verify-installer-release"
+for name in "${binary_names[@]}"; do
+  cmp "$TMP/out-1/stage/bin/$name" "$TMP/out-2/stage/bin/$name"
+done
 cmp "$TMP/out-1/store-generation-$VERSION.tar.xz" "$TMP/out-2/store-generation-$VERSION.tar.xz"
 cmp "$TMP/out-1/SHA256SUMS" "$TMP/out-2/SHA256SUMS"
 
 PUBLISH_TMP="$(mktemp -d "$OUT_PARENT/.store-generation-$VERSION.output.XXXXXX")"
 chmod 0755 "$PUBLISH_TMP"
-install -m 0755 "$TMP/out-1/stage/bin/melusina-store-sidecar" "$PUBLISH_TMP/melusina-store-sidecar"
-install -m 0755 "$TMP/out-1/stage/bin/boot-identity-prep" "$PUBLISH_TMP/boot-identity-prep"
-install -m 0755 "$TMP/out-1/stage/bin/melusina-update-controller" "$PUBLISH_TMP/melusina-update-controller"
-install -m 0755 "$TMP/out-1/stage/bin/verify-installer-release" "$PUBLISH_TMP/verify-installer-release"
+for name in "${binary_names[@]}"; do
+  install -m 0755 "$TMP/out-1/stage/bin/$name" "$PUBLISH_TMP/$name"
+done
 install -m 0644 "$TMP/out-1/store-generation-$VERSION.tar.xz" "$PUBLISH_TMP/store-generation-$VERSION.tar.xz"
 install -m 0644 "$TMP/out-1/SHA256SUMS" "$PUBLISH_TMP/SHA256SUMS"
 install -m 0644 "$TMP/out-1/stage/BUILD-PROVENANCE.json" "$PUBLISH_TMP/BUILD-PROVENANCE.json"

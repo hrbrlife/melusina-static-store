@@ -92,9 +92,21 @@ cleanup() {
 trap cleanup EXIT
 
 BUILD_OUT="$TMP/generation"
-"$ROOT/scripts/build-store-generation-release.sh" \
+MELUSINA_STORE_BOOTSTRAP_BUILD=1 "$ROOT/scripts/build-store-generation-release.sh" \
   --version "$VERSION" \
   --out-dir "$BUILD_OUT"
+
+# The component reader verifies the archive, not the subcommands supported by
+# its Store binary. First install needs the profile-bound renderer from that
+# exact binary. Probe its flags in an empty directory before emitting anything.
+mkdir -- "$TMP/render-probe"
+if ! (cd -- "$TMP/render-probe" && timeout 5s "$BUILD_OUT/melusina-store-sidecar" estate-store-config-render -h) > "$TMP/render-help" 2>&1 ||
+   ! grep -Eq '^[[:space:]]+-estate-profile[[:space:]]' "$TMP/render-help" ||
+   ! grep -Eq '^[[:space:]]+-input[[:space:]]' "$TMP/render-help" ||
+   ! grep -Eq '^[[:space:]]+-out[[:space:]]' "$TMP/render-help"; then
+  echo "store bootstrap component: Store binary lacks the estate-store-config-render command required by the installer" >&2
+  exit 2
+fi
 
 PUBLISH_TMP="$(mktemp -d "$OUT_PARENT/.store-bootstrap-$VERSION.output.XXXXXX")"
 chmod 0755 "$PUBLISH_TMP"
@@ -150,8 +162,16 @@ def digest(raw: bytes) -> str:
 
 
 def strict_json(raw: bytes, subject: str) -> dict:
+    def unique(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                fail(f"{subject} repeats a JSON field")
+            value[key] = item
+        return value
+
     try:
-        value = json.loads(raw.decode("utf-8"))
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         fail(f"{subject} is not valid JSON: {error}")
     if not isinstance(value, dict):
@@ -178,6 +198,7 @@ expected_output = {
     "boot-identity-prep",
     "melusina-update-controller",
     "verify-installer-release",
+    "evidence-pack-custody",
     f"store-generation-{version}.tar.xz",
 }
 try:
@@ -191,7 +212,7 @@ outer_build_provenance = regular_file(build_dir, "BUILD-PROVENANCE.json")
 build_provenance = strict_json(outer_build_provenance, "BUILD-PROVENANCE.json")
 if set(build_provenance) != {
     "schema", "sourceCommit", "version", "sourceDateEpoch", "goos", "goarch",
-    "cgoEnabled", "uiManifestSha256", "builds", "byteIdentical",
+    "cgoEnabled", "buildFlavor", "uiManifestSha256", "builds", "byteIdentical",
 }:
     fail("BUILD-PROVENANCE.json has an unexpected schema")
 if (
@@ -202,6 +223,7 @@ if (
     or build_provenance["goos"] != "linux"
     or build_provenance["goarch"] != "amd64"
     or build_provenance["cgoEnabled"] is not False
+    or build_provenance["buildFlavor"] != "estate-bootstrap"
     or build_provenance["builds"] != 2
     or build_provenance["byteIdentical"] is not True
     or not isinstance(build_provenance["uiManifestSha256"], str)
@@ -217,6 +239,7 @@ expected_sum_names = {
     "boot-identity-prep",
     "melusina-update-controller",
     "verify-installer-release",
+    "evidence-pack-custody",
     archive_name,
 }
 sums = {}
@@ -268,14 +291,35 @@ if "STORE_BOOTSTRAP_PROVENANCE.json" in files or "STORE_BOOTSTRAP_PROVENANCE.jso
     fail("generation archive already reserves Store bootstrap provenance")
 if files.get("BUILD-PROVENANCE.json", (b"", 0))[0] != outer_build_provenance:
     fail("generation archive build provenance differs from the builder output")
-for output_name, archive_path in {
+executables = {
     "melusina-store-sidecar": "bin/melusina-store-sidecar",
     "boot-identity-prep": "bin/boot-identity-prep",
     "melusina-update-controller": "bin/melusina-update-controller",
     "verify-installer-release": "bin/verify-installer-release",
-}.items():
-    if files.get(archive_path, (b"", 0))[0] != regular_file(build_dir, output_name):
+    "evidence-pack-custody": "bin/evidence-pack-custody",
+}
+render_input_name = "config/store-config-render-input.template.json"
+expected_files = {
+    "BUILD-PROVENANCE.json", "DEPLOYMENT-CONTRACT.md", render_input_name,
+    "systemd/melusina-store-sidecar.service", "systemd/melusina-store-listing-signer.service",
+    "systemd/melusina-update-controller.service", "systemd/melusina-update-controller.timer",
+    *executables.values(),
+}
+if set(files) != expected_files or directories != {"bin", "config", "systemd"}:
+    fail("generation archive does not have the exact estate-bootstrap member set")
+for name, (_raw, mode) in files.items():
+    expected_mode = 0o755 if name in executables.values() else 0o644
+    if mode != expected_mode:
+        fail(f"generation archive has an unexpected mode for {name}")
+for output_name, archive_path in executables.items():
+    if files[archive_path][0] != regular_file(build_dir, output_name):
         fail(f"generation archive does not contain the checksummed {output_name}")
+render_input = strict_json(files[render_input_name][0], render_input_name)
+if (set(render_input) != {"schema", "kind", "profileSha256", "licenseNftMint", "rpcUrl",
+                          "rpcFallbackUrls", "rpcAttempts", "chainId", "operatorDomain", "packageInstallId"}
+        or render_input.get("schema") != "melusina.store-config-render-input.v1"
+        or render_input.get("kind") != "store-config-render-input"):
+    fail("Store config-render input template does not match the bootstrap contract")
 
 entry_records = [
     {"name": name, "sha256": digest(raw), "sizeBytes": len(raw)}

@@ -39,17 +39,12 @@ func newGenesisFixture(t *testing.T) (Config, catalogBootstrapOptions) {
 		ReleaseSquadsAuthority:   ReleaseSquadsAuthority{Multisig: testStoreAuthority, Vault: testStoreAuthority, ProgramID: testStoreAuthority},
 	}
 	cleanupImmutableCatalog(t, cfg.CatalogGenerationRoot)
-	for _, dir := range []string{cfg.DistDir, cfg.PrivateStageDir, cfg.CatalogMigrationStateDir} {
+	for _, dir := range []string{cfg.PrivateStageDir, cfg.CatalogMigrationStateDir} {
 		if err := os.Mkdir(dir, 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for _, namespace := range appCatalogNamespaces {
-		if err := os.Mkdir(filepath.Join(cfg.DistDir, namespace), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := os.WriteFile(filepath.Join(cfg.DistDir, "apps", "index.json"), []byte("{\"apps\":[]}\n"), 0o644); err != nil {
+	if _, err := createGenesisDistSkeleton(cfg.DistDir, genesisDistInitOptions{expectedUID: uint32(os.Getuid()), sync: (*os.File).Sync}); err != nil {
 		t.Fatal(err)
 	}
 	now := time.Unix(1_800_000_000, 0).UTC()
@@ -175,16 +170,12 @@ func TestProvisionalGenesisRefusesPointerWithoutDurableRollout(t *testing.T) {
 	}
 
 	err := runCatalogGenesisBootstrapWithOptions(cfg, opts)
-	if err == nil || !strings.Contains(err.Error(), "pointer has no rollout state") {
+	if err == nil || !strings.Contains(err.Error(), refusalGenesisDistSkeletonMismatch+":entries:") {
 		t.Fatalf("genesis accepted a copied pointer without durable rollout state: %v", err)
 	}
 
-	state, stateErr := readCatalogGenesisState(filepath.Join(cfg.CatalogMigrationStateDir, catalogGenesisStateName), opts.expectedUID)
-	if stateErr != nil {
-		t.Fatalf("read interrupted genesis state: %v", stateErr)
-	}
-	if state.State != "initializing" {
-		t.Fatalf("pointer refusal committed genesis state: %+v", state)
+	if _, stateErr := os.Lstat(filepath.Join(cfg.CatalogMigrationStateDir, catalogGenesisStateName)); !os.IsNotExist(stateErr) {
+		t.Fatalf("pointer refusal wrote genesis state: %v", stateErr)
 	}
 }
 

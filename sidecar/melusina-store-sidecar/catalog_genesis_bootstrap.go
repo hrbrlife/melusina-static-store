@@ -56,17 +56,29 @@ func requireGenesisOperatorAuthority(key ed25519.PublicKey) error {
 // runCatalogGenesisBootstrap establishes the honest first-generation trust root on a
 // virgin target. It requires a write-capable operator — a first-publish authority
 // root cannot be established by a read-only store — and never runs at server startup.
-func runCatalogGenesisBootstrap(cfg Config, operator *identity.Private) error {
+func runCatalogGenesisBootstrap(cfg Config, operator *identity.Private) (bool, error) {
 	if operator == nil {
-		return errors.New("catalog genesis requires a write-capable operator identity (a first-publish trust root cannot be established read-only)")
+		return false, errors.New("catalog genesis requires a write-capable operator identity (a first-publish trust root cannot be established read-only)")
 	}
 	opts := productionCatalogBootstrapOptions()
 	pub, err := operator.Public().SignPublicKey()
 	if err != nil {
-		return fmt.Errorf("catalog genesis operator key: %w", err)
+		return false, fmt.Errorf("catalog genesis operator key: %w", err)
 	}
 	opts.operatorPublicKey = ed25519.PublicKey(pub)
-	return runCatalogGenesisBootstrapWithOptions(cfg, opts)
+	return runCatalogGenesisBootstrapUnderWriterLock(cfg, opts)
+}
+
+func runCatalogGenesisBootstrapUnderWriterLock(cfg Config, opts catalogBootstrapOptions) (bool, error) {
+	if err := requireGenesisOperatorAuthority(opts.operatorPublicKey); err != nil {
+		return false, fmt.Errorf("catalog genesis authority: %w", err)
+	}
+	lock, created, err := acquireGenesisWriterLock(cfg, opts.expectedUID, opts.expectedGID)
+	if err != nil {
+		return false, fmt.Errorf("catalog writer exclusion: %w", err)
+	}
+	defer lock.Close()
+	return created, runCatalogGenesisBootstrapWithOptions(cfg, opts)
 }
 
 // runCatalogGenesisBootstrapWithOptions is the genesis WRITE state machine
@@ -143,12 +155,25 @@ func runCatalogGenesisBootstrapWithOptions(cfg Config, opts catalogBootstrapOpti
 			}
 			return nil
 		}
-		// "initializing" — resume the seal below.
+		// A resumed seal still uses dist_dir if no generation is current.
+		if !currentExists {
+			archiveSHA, err := genesisFirstCatalogSHA256(cfg.DistDir, opts.expectedUID)
+			if err != nil {
+				return fmt.Errorf("catalog genesis dist snapshot: %w", err)
+			}
+			if archiveSHA != state.ArchiveSHA256 {
+				return fmt.Errorf("catalog genesis dist snapshot: %s:archive-sha256: the interrupted genesis recorded first catalog %s, not the exact empty index %s", refusalGenesisDistSkeletonMismatch, state.ArchiveSHA256, archiveSHA)
+			}
+		}
 	} else {
 		// Fresh genesis. An existing current with no genesis/migration record is a
 		// foreign or corrupted install, not a virgin target.
 		if currentExists {
 			return errors.New("catalog genesis refused: an existing current generation with no genesis or migration record — not a virgin target")
+		}
+		archiveSHA, err := genesisFirstCatalogSHA256(cfg.DistDir, opts.expectedUID)
+		if err != nil {
+			return fmt.Errorf("catalog genesis dist snapshot: %w", err)
 		}
 		ledgerID, err := newPublishNonceLedgerID()
 		if err != nil {
@@ -157,10 +182,6 @@ func runCatalogGenesisBootstrapWithOptions(cfg Config, opts catalogBootstrapOpti
 		elfSHA, err := runningELFSHA256()
 		if err != nil {
 			return fmt.Errorf("catalog genesis self ELF hash: %w", err)
-		}
-		archiveSHA, err := hashRegularFileSHA256(filepath.Join(cfg.DistDir, catalogGenesisIndexRelPath))
-		if err != nil {
-			return fmt.Errorf("catalog genesis catalog-index hash: %w", err)
 		}
 		state = catalogGenesisState{
 			Schema: catalogGenesisStateSchema, State: "initializing",
@@ -310,28 +331,6 @@ func runningELFSHA256() (string, error) {
 		return "", err
 	}
 	defer f.Close()
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(h.Sum(nil)), nil
-}
-
-// hashRegularFileSHA256 binds the genesis record to the exact first catalog by the
-// digest of its canonical apps/index.json.
-func hashRegularFileSHA256(path string) (string, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-	info, err := f.Stat()
-	if err != nil {
-		return "", err
-	}
-	if !info.Mode().IsRegular() {
-		return "", fmt.Errorf("%s is not a regular file", path)
-	}
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
 		return "", err

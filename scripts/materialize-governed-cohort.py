@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Materialize one exact default-Bazaar build cohort from release evidence.
+"""Materialize one exact Store build cohort from release evidence.
 
 The raw ``packages/`` directory is not a release population: it can contain
 legacy, developer, and incomplete submodule residue.  This tool instead takes
@@ -19,10 +19,12 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import sys
 import time
+import urllib.parse
 import urllib.request
 
 
@@ -39,8 +41,25 @@ class CohortError(RuntimeError):
     pass
 
 
+class RefuseRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def fail(message: str) -> None:
     raise CohortError(message)
+
+
+def public_origin(raw: str) -> str:
+    try:
+        parts = urllib.parse.urlsplit(raw)
+        port = parts.port
+    except ValueError:
+        fail("origin must be an HTTPS origin")
+    if (parts.scheme != "https" or not parts.hostname or parts.username is not None
+            or parts.netloc.endswith(":") or port == 0 or f"https://{parts.netloc}" != raw):
+        fail("origin must be an HTTPS origin")
+    return raw
 
 
 def clean_absolute(raw: str, label: str, *, exists: bool = True) -> Path:
@@ -128,7 +147,7 @@ def load_manifest(path: Path) -> tuple[dict, dict[str, dict], dict]:
         package_id = require_string(entry, "packageId", f"manifest app {app_id}")
         sha = require_string(entry, "sha256", f"manifest app {app_id}")
         raw_path = require_string(entry, "path", f"manifest app {app_id}")
-        if app_id in apps or len(package_id) != 32 or len(sha) != 64:
+        if not re.fullmatch(r"[a-z0-9]{52}", app_id) or app_id in apps or len(package_id) != 32 or len(sha) != 64:
             fail(f"manifest app {app_id} is duplicate or malformed")
         artifact = clean_absolute(raw_path, f"manifest artifact {app_id}")
         got_sha, _ = sha256_path(artifact)
@@ -187,7 +206,8 @@ def fetch_public(origin: str, app_id: str, name: str) -> bytes:
     url = f"{origin}/attest/{app_id}/{name}"
     request = urllib.request.Request(url, headers={"User-Agent": "melusina-governed-cohort/1"})
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
+        opener = urllib.request.build_opener(RefuseRedirect())
+        with opener.open(request, timeout=30) as response:
             if response.geturl() != url:
                 fail(f"public {name} redirected for {app_id}")
             raw = response.read(MAX_JSON + 1)
@@ -358,10 +378,10 @@ def materialize(manifest_path: Path, state: Path, out: Path, origin: str) -> Non
             shutil.rmtree(tmp)
 
 
-def verify(manifest_path: Path, cohort: Path) -> None:
+def verify(manifest_path: Path, cohort: Path, origin: str) -> None:
     _, expected, manifest_ref = load_manifest(manifest_path)
     receipt = read_json(cohort / "COHORT-RECEIPT.json", "cohort receipt")
-    if receipt.get("schema") != COHORT_SCHEMA or receipt.get("origin") != DEFAULT_ORIGIN:
+    if receipt.get("schema") != COHORT_SCHEMA or receipt.get("origin") != origin:
         fail("cohort receipt has the wrong schema or origin")
     if receipt.get("manifest") != manifest_ref or not isinstance(receipt.get("apps"), list):
         fail("cohort receipt does not bind this exact base-apps manifest")
@@ -407,23 +427,22 @@ def main() -> int:
     parser.add_argument("--manifest", required=True, help="absolute melusina-base-apps/v1 manifest")
     parser.add_argument("--out", required=True, help="absolute cohort output directory")
     parser.add_argument("--state-dir", help="absolute mel-release state directory (materialize mode)")
-    parser.add_argument("--origin", default=DEFAULT_ORIGIN, help="must be the default Bazaar origin")
+    parser.add_argument("--origin", default=DEFAULT_ORIGIN, help="Store HTTPS origin to bind in the cohort receipt")
     parser.add_argument("--verify", action="store_true", help="verify an existing cohort without materializing")
     args = parser.parse_args()
     try:
         manifest = clean_absolute(args.manifest, "manifest")
         out = clean_absolute(args.out, "cohort output", exists=args.verify)
-        if args.origin != DEFAULT_ORIGIN:
-            fail(f"origin must be {DEFAULT_ORIGIN}")
+        origin = public_origin(args.origin)
         if args.verify:
-            verify(manifest, out)
+            verify(manifest, out, origin)
         else:
             if not args.state_dir:
                 fail("--state-dir is required when materializing")
             state = clean_absolute(args.state_dir, "state directory")
             if not state.is_dir() or state.is_symlink():
                 fail("state directory must be a real directory")
-            materialize(manifest, state, out, args.origin)
+            materialize(manifest, state, out, origin)
         return 0
     except CohortError as exc:
         print(f"materialize-governed-cohort: {exc}", file=sys.stderr)

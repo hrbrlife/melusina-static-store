@@ -25,12 +25,16 @@ func TestLoadGovernedCohortFromExplicitEvidence(t *testing.T) {
 	if root == "" {
 		t.Skip("set MELUSINA_GOVERNED_COHORT to validate a materialized cohort")
 	}
-	cfg := Config{Domain: defaultBazaarDomain, ReleaseSquadsAuthority: ReleaseSquadsAuthority{
+	cfg := Config{Domain: defaultBazaarDomain, PublicBaseURL: "https://" + defaultBazaarDomain, ReleaseSquadsAuthority: ReleaseSquadsAuthority{
 		Multisig: defaultBazaarSquadsMultisig, Vault: defaultBazaarSquadsVault,
 		ProgramID: defaultBazaarSquadsProgramID, Threshold: defaultBazaarSquadsThreshold, MemberCount: defaultBazaarSquadsMemberCount,
 	}}
 	authority := mustRehydrationAuthority(t, cfg)
-	artifacts, _, err := loadGovernedCohort(root, uint32(os.Getuid()), authority)
+	origin, err := cfg.catalogRehydrationOrigin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	artifacts, _, err := loadGovernedCohort(root, uint32(os.Getuid()), authority, origin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,6 +49,7 @@ func TestCatalogRehydrateBuildsFreshStagesAndRetiresOnlyExplicitLegacyRows(t *te
 	operator := newTestIdentity(t, "rehydrate", randPubkeyB58(t), defaultBazaarDomain)
 	cfg := Config{
 		Domain:                   defaultBazaarDomain,
+		PublicBaseURL:            "https://store.recovery.example",
 		StoreAuthority:           operator.Public().SignPubkeyB58,
 		CatalogRepoRoot:          root,
 		PrivateStageDir:          filepath.Join(root, "stages"),
@@ -74,7 +79,17 @@ func TestCatalogRehydrateBuildsFreshStagesAndRetiresOnlyExplicitLegacyRows(t *te
 	artifactOne := newRehydrationFixtureArtifact(t, appOne, "one")
 	artifactTwo := newRehydrationFixtureArtifact(t, appTwo, "two")
 	legacyArtifact := newRehydrationFixtureArtifact(t, legacy, "legacy")
-	writeRehydrationFixtureCohort(t, filepath.Join(root, "cohort"), []governedCohortArtifact{artifactOne, artifactTwo})
+	cohortDir := filepath.Join(root, "cohort")
+	origin, err := cfg.catalogRehydrationOrigin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeRehydrationFixtureCohort(t, cohortDir, origin, []governedCohortArtifact{artifactOne, artifactTwo})
+	for _, differentOrigin := range []string{"", "https://foreign.recovery.example", origin + "/"} {
+		if _, _, err := loadGovernedCohort(cohortDir, uid, mustRehydrationAuthority(t, cfg), differentOrigin); err == nil {
+			t.Fatalf("cohort accepted a different origin %q", differentOrigin)
+		}
+	}
 	writeRehydrationFixtureSourceGeneration(t, cfg.CatalogGenerationRoot, appCatalogGenerationPrefix+strings.Repeat("1", 32), []governedCohortArtifact{artifactOne, artifactTwo, legacyArtifact})
 	if err := os.Symlink(appCatalogGenerationPrefix+strings.Repeat("1", 32), filepath.Join(cfg.CatalogGenerationRoot, appCatalogCurrentLink)); err != nil {
 		t.Fatal(err)
@@ -283,12 +298,12 @@ func newRehydrationFixtureArtifact(t *testing.T, appID, tag string) governedCoho
 	return artifact
 }
 
-func writeRehydrationFixtureCohort(t *testing.T, root string, artifacts []governedCohortArtifact) {
+func writeRehydrationFixtureCohort(t *testing.T, root, origin string, artifacts []governedCohortArtifact) {
 	t.Helper()
 	if err := os.Mkdir(root, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	receipt := governedCohortReceipt{Schema: governedCohortSchema, Origin: defaultBazaarPublicOrigin}
+	receipt := governedCohortReceipt{Schema: governedCohortSchema, Origin: origin}
 	for _, artifact := range artifacts {
 		receipt.Apps = append(receipt.Apps, artifact.entry)
 		dir := filepath.Join(root, "packages", "governed", "cohort", artifact.entry.AppID)

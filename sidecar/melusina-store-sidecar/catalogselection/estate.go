@@ -40,12 +40,22 @@ func NewEstateSigner(installID, decisionKeyID string, seed *[EstateSeedSize]byte
 		return nil, errors.New("invalid estate catalog signing configuration")
 	}
 	public, private := mldsa65.NewKeyFromSeed(seed)
-	raw := public.Bytes()
-	if decisionKeyID != "ml-dsa-65:"+base64.RawURLEncoding.EncodeToString(raw) {
+	id, fingerprint := estateDecisionIdentity(public.Bytes())
+	if decisionKeyID != id {
 		return nil, errors.New("catalog signing credential differs from the enrolled Store decision key")
 	}
-	fingerprint := sha256.Sum256(raw)
-	return &EstateSigner{tenant: installID, fingerprint: hex.EncodeToString(fingerprint[:]), key: private}, nil
+	return &EstateSigner{tenant: installID, fingerprint: fingerprint, key: private}, nil
+}
+
+// EstateDecisionIdentity returns the public key ID and fingerprint for a Store seed.
+func EstateDecisionIdentity(seed *[EstateSeedSize]byte) (id, fingerprint string) {
+	public, _ := mldsa65.NewKeyFromSeed(seed)
+	return estateDecisionIdentity(public.Bytes())
+}
+
+func estateDecisionIdentity(public []byte) (id, fingerprint string) {
+	digest := sha256.Sum256(public)
+	return "ml-dsa-65:" + base64.RawURLEncoding.EncodeToString(public), hex.EncodeToString(digest[:])
 }
 
 // Sign seals a catalog selection already verified by the Store against its

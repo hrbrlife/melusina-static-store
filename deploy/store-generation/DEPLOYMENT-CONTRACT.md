@@ -187,12 +187,21 @@ profile. The Store's HTTPS public origin must use its on-chain Store domain.
 }
 ```
 
-Deliver the seed for that enrolled key as the sidecar service credential
-`store-catalog-selection-seed`. The credential contains exactly 32 raw bytes
-in a private regular file owned by the service user. The deployment supplies
-it separately from the configuration, component archive and catalog. Startup
-rejects an absent credential, a different public identity, or a Store without
-the chain reader, operator identity and immutable catalog configuration.
+During first-install identity preparation, the installer runs the archived
+sidecar's `store-decision-key-create` command with `-store-id` and
+`-decision-key-path /etc/melusina/store/decision/decision.seed`. The seed
+directory is owned by the commissioning process and has mode `0700`. The
+command creates a mode-`0600` seed once and returns the public key and its
+fingerprint. The matching `store-decision-key-report` command reads that
+identity back for an interrupted installation or a reconstructed seed.
+
+Deliver the seed for that enrolled key as the `store-catalog-selection-seed`
+service credential. The Store accepts the canonical seed file created by
+the installer and existing 32-byte raw credentials. The credential is a
+private regular file owned by the service user and supplied separately from
+the configuration, component archive and catalog. Startup rejects an absent
+credential, a different public identity, or a Store without the chain reader,
+operator identity and immutable catalog configuration.
 
 `GET /apps/pointers/<appId>.json` then returns an estate-scoped v2 proof over the
 exact index served through the active listing gate. The Store verifies the

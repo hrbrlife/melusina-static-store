@@ -36,6 +36,12 @@ import (
 var Version = "dev"
 
 func main() {
+	if len(os.Args) > 1 && (os.Args[1] == "store-decision-key-create" || os.Args[1] == "store-decision-key-report") {
+		if err := runStoreDecisionKey(os.Args[1], os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	// Explicit genesis trust-root entrypoint (RRS_STORE_FRESH_BOOTSTRAP). It seals the
 	// honest first generation on a virgin target and EXITS — it never opens a listener.
 	// Selection is explicit (a subcommand), never a silent server-startup fallback.

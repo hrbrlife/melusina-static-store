@@ -51,16 +51,23 @@ func loadCatalogSelectionSigner(cfg Config, credentialsDir string) (*catalogsele
 	defer f.Close()
 	info, err := f.Stat()
 	if err != nil || !info.Mode().IsRegular() || (info.Mode().Perm() != 0400 && info.Mode().Perm() != 0600) ||
-		info.Size() != catalogselection.EstateSeedSize || info.Sys().(*syscall.Stat_t).Uid != uint32(os.Geteuid()) {
+		(info.Size() != catalogselection.EstateSeedSize && info.Size() != int64(decisionSeedFileSize())) ||
+		info.Sys().(*syscall.Stat_t).Uid != uint32(os.Geteuid()) {
 		return nil, errors.New("catalog signing credential is not a private seed file")
 	}
-	raw, err := io.ReadAll(io.LimitReader(f, catalogselection.EstateSeedSize+1))
+	raw, err := io.ReadAll(io.LimitReader(f, int64(decisionSeedFileSize()+1)))
 	defer clear(raw)
-	if err != nil || len(raw) != catalogselection.EstateSeedSize {
+	if err != nil || int64(len(raw)) != info.Size() {
 		return nil, errors.New("catalog signing credential is invalid")
 	}
-	return catalogselection.NewEstateSigner(cfg.CatalogSelection.InstallID, cfg.CatalogSelection.StoreDecisionKey,
-		(*[catalogselection.EstateSeedSize]byte)(raw))
+	var seed [catalogselection.EstateSeedSize]byte
+	defer clear(seed[:])
+	if len(raw) == len(seed) {
+		copy(seed[:], raw)
+	} else if err := decodeDecisionSeed(raw, &seed); err != nil {
+		return nil, errors.New("catalog signing credential is invalid")
+	}
+	return catalogselection.NewEstateSigner(cfg.CatalogSelection.InstallID, cfg.CatalogSelection.StoreDecisionKey, &seed)
 }
 
 // matchEstateCatalogRow binds the verified internal pointer to the one

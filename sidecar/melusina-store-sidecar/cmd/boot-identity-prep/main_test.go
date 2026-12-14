@@ -29,6 +29,7 @@ func TestRunGeneratesShardsAndOmitsSecretValues(t *testing.T) {
 	}
 	certPath, leafDER := writeTestCert(t, dir, "bazaar.melusina-os.org")
 	licenseMint := randPubkeyB58(t)
+	program := randPubkeyB58(t)
 
 	var out bytes.Buffer
 	err := run([]string{
@@ -36,6 +37,8 @@ func TestRunGeneratesShardsAndOmitsSecretValues(t *testing.T) {
 		"-license-mint", licenseMint,
 		"-domain", "melusina-os.org",
 		"-sidecar-id", "store",
+		"-program-id", program,
+		"-chain-id", "solana:fixture",
 		"-binary", binaryPath,
 		"-tls-cert", certPath,
 	}, &out)
@@ -65,6 +68,9 @@ func TestRunGeneratesShardsAndOmitsSecretValues(t *testing.T) {
 	if report.RegisterSidecarInput.LicenseNFTMint != licenseMint {
 		t.Fatalf("license mint = %s, want %s", report.RegisterSidecarInput.LicenseNFTMint, licenseMint)
 	}
+	if report.RegisterSidecarInput.ProgramID != program || report.IdentityRef.ChainID != "solana:fixture" {
+		t.Fatal("identity report did not retain the supplied chain and registry")
+	}
 	if report.RegisterSidecarInput.DomainHashHex != "0595e1c47c3033976959c872a52b4ad9a1470faf1e7c31426e0d669f9fa4d4d7" {
 		t.Fatalf("domain hash = %s", report.RegisterSidecarInput.DomainHashHex)
 	}
@@ -93,6 +99,8 @@ func TestRunReusesCompleteShardSet(t *testing.T) {
 		"-license-mint", randPubkeyB58(t),
 		"-domain", "store.example.org",
 		"-sidecar-id", "store",
+		"-program-id", randPubkeyB58(t),
+		"-chain-id", "solana:fixture",
 		"-binary", binaryPath,
 		"-tls-cert", certPath,
 	}
@@ -138,6 +146,8 @@ func TestRunSeparatesStableOperatorFromRotatedBinding(t *testing.T) {
 		"-shards-dir", shardsDir,
 		"-license-mint", licenseMint,
 		"-sidecar-id", "store",
+		"-program-id", randPubkeyB58(t),
+		"-chain-id", "solana:fixture",
 		"-binary", binaryPath,
 		"-tls-cert", certPath,
 	}
@@ -201,6 +211,8 @@ func TestRunRejectsPartialShardSet(t *testing.T) {
 		"-license-mint", randPubkeyB58(t),
 		"-domain", "store.example.org",
 		"-sidecar-id", "store",
+		"-program-id", randPubkeyB58(t),
+		"-chain-id", "solana:fixture",
 		"-binary", binaryPath,
 		"-tls-cert", certPath,
 	}, &out)

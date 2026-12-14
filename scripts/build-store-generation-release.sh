@@ -21,12 +21,14 @@ done
   echo "--version must be an explicit semver-like release version" >&2; exit 2; }
 [[ -n "$OUT_DIR" ]] || { echo "--out-dir is required" >&2; exit 2; }
 binary_names=(melusina-store-sidecar boot-identity-prep melusina-update-controller verify-installer-release)
+identity_prep_tags=()
 bootstrap_build="${MELUSINA_STORE_BOOTSTRAP_BUILD:-}"
 build_flavor_field=""
 case "$bootstrap_build" in
   "") ;;
   1)
     binary_names+=(evidence-pack-custody)
+    identity_prep_tags=(-tags estate_bootstrap)
     build_flavor_field=',"buildFlavor":"estate-bootstrap"'
     ;;
   *) echo "MELUSINA_STORE_BOOTSTRAP_BUILD must be empty or 1" >&2; exit 2 ;;
@@ -109,7 +111,7 @@ build_once() {
     # material from this exact archive ELF, TLS certificate and shard set.
     # Package the canonical preparer rather than asking deployment code to
     # reconstruct its JSON or build Go on the target.
-    go build -mod=vendor -trimpath -ldflags "-buildid=" \
+    go build -mod=vendor -trimpath "${identity_prep_tags[@]}" -ldflags "-buildid=" \
       -o "$stage/bin/boot-identity-prep" ./cmd/boot-identity-prep
     # The controller is intentionally a separate root-owned process, but it is
     # built from the exact source revision as the Store it will govern.  The

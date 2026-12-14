@@ -22,11 +22,6 @@ import (
 	primitives "github.com/melusina-os/melusina-solana-primitives"
 )
 
-const (
-	defaultProgramID = "7anRCW8UAFwdSAAxkrK7TmptukNKY74nZrNPfRKzzWLb"
-	defaultChainID   = "solana:devnet"
-)
-
 type options struct {
 	shardsDir          string
 	licenseMint        string

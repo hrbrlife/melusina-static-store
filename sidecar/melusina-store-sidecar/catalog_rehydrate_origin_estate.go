@@ -1,4 +1,4 @@
-//go:build estate_bootstrap
+//go:build estatebootstrap || estate_bootstrap
 
 package main
 

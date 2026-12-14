@@ -63,7 +63,12 @@ The canonical JSON Schema is published with every catalog at:
 /schemas/melusina-app-runtime-contract-v1.schema.json
 ```
 
-The compact shape is:
+The estate bootstrap build uses `urn:melusina:runtime-contract:v1` for both
+the served schema `$id` and the required contract `$schema`. Estate release
+inputs declare the URN in their tracked template before the exact materialized
+contract digest is bound into `RELEASE.json`.
+
+A standard release uses this compact shape:
 
 ```json
 {

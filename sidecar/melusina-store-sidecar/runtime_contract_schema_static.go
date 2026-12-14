@@ -4,16 +4,20 @@ import (
 	_ "embed"
 	"net/http"
 	"strconv"
+	"strings"
+
+	"github.com/hrbrlife/melusina-store-sidecar/internal/runtimecontract"
 )
 
 const runtimeContractSchemaPath = "/schemas/melusina-app-runtime-contract-v1.schema.json"
 
-// embeddedRuntimeContractSchema is the release-bound schema endpoint. Keeping
-// this versioned public schema in the governed ELF prevents a clean Store from
-// depending on a mutable dist-publish seed file.
+// Keep the schema shape in the governed ELF and bind its identifier to the
+// same build-time constant the release validator uses.
 //
 //go:embed runtime-contract-schema/melusina-app-runtime-contract-v1.schema.json
-var embeddedRuntimeContractSchema string
+var runtimeContractSchemaTemplate string
+
+var embeddedRuntimeContractSchema = strings.ReplaceAll(runtimeContractSchemaTemplate, "RUNTIME_CONTRACT_SCHEMA_ID", runtimecontract.SchemaURL)
 
 func isEmbeddedRuntimeContractSchemaPath(urlPath string) bool {
 	return urlPath == runtimeContractSchemaPath

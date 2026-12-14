@@ -28,15 +28,8 @@ import (
 	"strings"
 )
 
-const (
-	// Schema is the stable, versioned contract identifier.  A new shape needs a
-	// new identifier and validator; accepting unknown shapes as v1 would turn a
-	// release gate into a best-effort hint.
-	Schema = "melusina-app-runtime-contract-v1"
-	// SchemaURL is served by the Bazaar alongside the catalog schema so humans
-	// and tooling can resolve the exact contract shape offline from the store.
-	SchemaURL = "https://bazaar.melusina-os.org/schemas/melusina-app-runtime-contract-v1.schema.json"
-)
+// Schema identifies the contract shape named by a signed release.
+const Schema = "melusina-app-runtime-contract-v1"
 
 // ErrEmpty is returned only when a RELEASE.json claims a runtime contract but
 // the corresponding raw artifact is absent. Callers may use it to quarantine

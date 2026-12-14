@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/hrbrlife/melusina-store-sidecar/internal/runtimecontract"
@@ -20,16 +21,20 @@ func TestEmbeddedRuntimeContractSchemaMatchesCanonicalSource(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read canonical runtime-contract schema: %v", err)
 	}
-	if string(canonical) != embeddedRuntimeContractSchema {
+	const legacyID = "https://bazaar.melusina-os.org/schemas/melusina-app-runtime-contract-v1.schema.json"
+	if strings.ReplaceAll(string(canonical), legacyID, runtimecontract.SchemaURL) != embeddedRuntimeContractSchema {
 		t.Fatalf("embedded runtime-contract schema drifted from %s", canonicalPath)
 	}
 	var schema struct {
-		ID string `json:"$id"`
+		ID         string `json:"$id"`
+		Properties map[string]struct {
+			Const string `json:"const"`
+		} `json:"properties"`
 	}
-	if err := json.Unmarshal(canonical, &schema); err != nil {
-		t.Fatalf("decode canonical runtime-contract schema: %v", err)
+	if err := json.Unmarshal([]byte(embeddedRuntimeContractSchema), &schema); err != nil {
+		t.Fatalf("decode embedded runtime-contract schema: %v", err)
 	}
-	if schema.ID != runtimecontract.SchemaURL {
-		t.Fatalf("canonical schema id = %q, want %q", schema.ID, runtimecontract.SchemaURL)
+	if schema.ID != runtimecontract.SchemaURL || schema.Properties["$schema"].Const != runtimecontract.SchemaURL {
+		t.Fatalf("embedded identifiers = %q and %q, want %q", schema.ID, schema.Properties["$schema"].Const, runtimecontract.SchemaURL)
 	}
 }

@@ -28,7 +28,7 @@ case "$bootstrap_build" in
   "") ;;
   1)
     binary_names+=(evidence-pack-custody)
-    estate_tags=(-tags estate_bootstrap)
+    estate_tags=(-tags estatebootstrap)
     build_flavor_field=',"buildFlavor":"estate-bootstrap"'
     ;;
   *) echo "MELUSINA_STORE_BOOTSTRAP_BUILD must be empty or 1" >&2; exit 2 ;;

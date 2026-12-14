@@ -60,6 +60,24 @@ func TestValidate_AcceptsBoundNoSidecarContract(t *testing.T) {
 	}
 }
 
+func TestValidate_RejectsContractIdentifierFromAnotherBuild(t *testing.T) {
+	raw, binding := validContract(t, []byte("exact package bytes"))
+	for _, other := range []string{
+		"https://bazaar.melusina-os.org/schemas/melusina-app-runtime-contract-v1.schema.json",
+		"urn:melusina:runtime-contract:v1",
+	} {
+		if other == runtimecontract.SchemaURL {
+			continue
+		}
+		candidate := []byte(strings.Replace(string(raw), runtimecontract.SchemaURL, other, 1))
+		digest := sha256.Sum256(candidate)
+		binding.ReleaseContractSHA256 = hex.EncodeToString(digest[:])
+		if _, err := runtimecontract.Validate(candidate, binding); err == nil || !strings.Contains(err.Error(), "$schema") {
+			t.Fatalf("accepted identifier %q with a matching release digest: %v", other, err)
+		}
+	}
+}
+
 func TestValidate_RequiresSPKBinding(t *testing.T) {
 	raw, binding := validContract(t, []byte("exact package bytes"))
 	binding.SPK = []byte("different package bytes")

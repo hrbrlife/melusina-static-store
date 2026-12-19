@@ -7,6 +7,7 @@
  */
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { createRoot } from "react-dom/client";
+import { displayCategories } from "./display-categories.js";
 import { format, formatDistanceToNow } from "date-fns";
 
 /* Self-hosted fonts — no CDN */
@@ -314,7 +315,7 @@ const T = {
   greenGlow: "rgba(74, 222, 128, 0.15)",
   text: "#f0eaff",
   textSec: "#b0a3cc",
-  textDim: "#6e5f8a",
+  textDim: "#ae9dc9",
   radius: 8,
   radiusSm: 6,
 };
@@ -386,6 +387,25 @@ body::after{
 
 .cat-scroll::-webkit-scrollbar{display:none}
 .cat-scroll{scrollbar-width:none}
+.cat-scroll button{min-height:40px}
+.card-slideshow-icon img{max-height:88%;width:auto!important;aspect-ratio:1}
+.market-brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
+.market-brand button{min-height:40px}
+.market-search{position:relative;flex:1 1 160px;max-width:320px}
+.market-search input::placeholder{color:${T.textDim};opacity:1}
+@media(max-width:680px){
+  .market-brand,.market-search{width:100%;flex:1 0 100%;max-width:none}
+  .market-brand h1{flex:1;min-width:0}
+  .market-brand h1 span{display:block;margin-left:0!important}
+  .market-brand h1 span+span{margin-top:5px;line-height:1.35;letter-spacing:.04em!important}
+  .market-brand button,.cat-scroll button{min-height:44px}
+  .market-search input{font-size:16px!important;min-height:44px}
+}
+@media(max-width:380px){
+  .market-brand img{display:none}
+  .market-brand button{padding-inline:10px!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .ss-strip{display:flex;gap:12px;overflow-x:auto;padding:4px 0 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .ss-strip::-webkit-scrollbar{height:3px}
@@ -668,9 +688,9 @@ function AppCard({ app, onSelect, onInstall }) {
 
         <div style={{
           display: "flex", alignItems: "center", justifyContent: "space-between",
-          gap: 8, marginTop: "auto",
+          gap: 8, flexWrap: "wrap", marginTop: "auto",
         }}>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", minWidth: 0 }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", minWidth: 0, flex: "1 1 152px" }}>
             {(app.categories || []).slice(0, 2).map((c) => <Badge key={c}>{c}</Badge>)}
             <span title={runtime.detail}><Badge neon={runtime.color}>{runtime.label}</Badge></span>
             {getConnectivityBadges(app.appId).map((b, i) => (
@@ -2026,7 +2046,7 @@ function App() {
     let cancelled = false;
     const normalize = (arr, policies) => arr.map((a) => {
       const projected = applyGovernedInstallationPolicy(a, policies);
-      return { ...projected, categories: projected.categories || [] };
+      return { ...projected, categories: displayCategories(projected.categories) };
     });
     const loadPolicy = async () => {
       try {
@@ -2157,7 +2177,7 @@ function App() {
           display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
         }}>
           {/* Logo */}
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginRight: "auto" }}>
+          <div className="market-brand">
             <img src={LOGO_URL} alt="Melusina" style={{
               width: 36, height: 36, borderRadius: 3,
               filter: `drop-shadow(0 0 8px ${T.cyan}88) drop-shadow(0 0 20px ${T.accentGlow})`,
@@ -2196,13 +2216,13 @@ function App() {
           </div>
 
           {/* Search */}
-          <div style={{ position: "relative", flex: "1 1 160px", maxWidth: 320 }}>
+          <div className="market-search">
             <span style={{
               position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)",
               fontSize: 13, color: T.cyan + "66", pointerEvents: "none",
               fontFamily: "'JetBrains Mono', monospace",
             }}>⌕</span>
-            <input type="search" placeholder="search_apps..." value={query}
+            <input type="search" aria-label="Search apps" placeholder="Search apps" value={query}
               onChange={(e) => setQuery(e.target.value)}
               style={{
                 width: "100%", padding: "10px 14px 10px 34px",
@@ -2226,14 +2246,14 @@ function App() {
 
       {/* categories */}
       <div style={{ maxWidth: 1440, margin: "0 auto", padding: "18px 24px 0" }}>
-        <div className="cat-scroll" style={{
+        <div className="cat-scroll" role="group" aria-label="App categories" style={{
           display: "flex", gap: 8, overflowX: "auto", paddingBottom: 6,
           WebkitOverflowScrolling: "touch",
         }}>
           {categories.map((c) => {
             const active = category === c;
             return (
-              <button key={c} onClick={() => setCategory(c)} style={{
+              <button key={c} aria-pressed={active} onClick={() => setCategory(c)} style={{
                 padding: "8px 20px", borderRadius: T.radiusSm,
                 border: `1px solid ${active ? T.cyan + "55" : T.purple + "18"}`,
                 background: active

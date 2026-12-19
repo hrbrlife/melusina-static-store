@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+// Run against an isolated Alpha build after selecting packages and before Vite.
+// Without --write this is a read-only release check. It never selects releases.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { createReadStream, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { BUREAU, bureauMembers } from "../src/bureau-suite.mjs";
+
+const [stage, ui, flag] = process.argv.slice(2);
+if (!stage || !ui || (flag && flag !== "--write")) {
+  throw new Error("Usage: node scripts/project-bureau-suite.mjs STAGE DEVELOPMENT_UI [--write]");
+}
+const configPath = join(stage, "config.json");
+const catalogPath = join(stage, "apps/index.json");
+const mapPath = join(ui, "src/app-icon-map.js");
+const json = path => JSON.parse(readFileSync(path, "utf8"));
+const config = json(configPath), catalog = json(catalogPath);
+const extractor = fileURLToPath(new URL("./audit-spk-icon.cjs", import.meta.url));
+const logo = readFileSync(new URL("../public/icons/bureau-suite.svg", import.meta.url));
+let iconMap = readFileSync(mapPath, "utf8");
+assert.equal(config.profile, "melusina-remote-development-v1");
+assert.ok(iconMap.startsWith("// Generated from the verified low-security native package manifests."),
+  "Use the generated development map. The governed icon lock is managed separately.");
+
+const members = Object.entries(BUREAU).map(([id, appId]) => ({ id, appId, actionIndex: 0 }));
+const suite = { id: "bureau", name: "Bureau Suite", members };
+for (const doc of [config, catalog]) {
+  const others = (doc.suites || []).filter(entry => entry.id !== suite.id);
+  if (flag) doc.suites = [...others, suite];
+  assert.deepEqual(bureauMembers(doc.suites, doc.apps), Object.values(BUREAU));
+}
+
+const pngs = new Map(), hashes = new Set();
+for (const { id, appId } of members) {
+  const row = config.apps.find(a => a.appId === appId);
+  const card = catalog.apps.find(a => a.appId === appId);
+  for (const key of ["packageId", "sha256", "sizeBytes", "version", "versionNumber", "packageUrl"]) {
+    assert.equal(card[key], row[key], id + " mismatched " + key);
+  }
+  assert.match(row.packageId, /^[0-9a-f]{32}$/);
+  assert.equal(row.packageUrl, config.storeOrigin + "/packages/" + row.packageId);
+  const spk = join(stage, "packages", row.packageId);
+  assert.equal(statSync(spk).size, row.sizeBytes);
+  const digest = createHash("sha256");
+  for await (const chunk of createReadStream(spk)) digest.update(chunk);
+  assert.equal(digest.digest("hex"), row.sha256);
+  assert.equal(row.sha256.slice(0, 32), row.packageId);
+  const verified = execFileSync("spk", ["verify", spk], { encoding: "utf8" });
+  assert.equal(verified.match(/"appId"\s*:\s*"([^"]+)"/)?.[1], appId);
+  assert.equal(verified.match(/"packageId"\s*:\s*"([^"]+)"/)?.[1], row.packageId);
+  assert.equal(Number(verified.match(/"version"\s*:\s*(\d+)/)?.[1]), row.versionNumber);
+  assert.equal(verified.match(/"marketingVersion"\s*:\s*\{\s*"defaultText"\s*:\s*"([^"]+)"/)?.[1], row.version);
+  const png = execFileSync("bash", ["-o", "pipefail", "-c",
+    'tail -c +9 -- "$1" | xz -dc | "$2" "$3" --extract appGrid png dpi2x',
+    "extract", spk, process.execPath, extractor]);
+  assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  assert.equal(png.readUInt32BE(16), 256);
+  assert.equal(png.readUInt32BE(20), 256);
+  hashes.add(createHash("sha256").update(png).digest("hex"));
+  const path = "/icons/apps/" + appId + ".png";
+  const entry = '"' + appId + '": "' + path + '"';
+  const pattern = new RegExp('"' + appId + '": "/icons/apps/' + appId + '[.](png|svg)"', "g");
+  assert.equal(iconMap.match(pattern)?.length, 1, "Missing or duplicate member in development icon map");
+  if (flag) iconMap = iconMap.replace(pattern, entry);
+  assert.ok(iconMap.includes(entry));
+  pngs.set(join(ui, "public", path), png);
+  console.log(id, row.version, row.packageId);
+}
+assert.equal(hashes.size, members.length, "Each editor needs a distinct icon");
+pngs.set(join(ui, "public/icons/bureau-suite.svg"), logo);
+if (flag) {
+  for (const [file, bytes] of pngs) writeFileSync(file, bytes);
+  writeFileSync(mapPath, iconMap);
+  for (const [file, doc] of [[configPath, config], [catalogPath, catalog]]) {
+    writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
+  }
+} else {
+  for (const [file, bytes] of pngs) assert.ok(readFileSync(file).equals(bytes), file + " differs");
+}

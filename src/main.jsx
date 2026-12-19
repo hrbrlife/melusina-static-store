@@ -7,6 +7,7 @@
  */
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { createRoot } from "react-dom/client";
+import { bureauMembers, groupBureau } from "./bureau-suite.mjs";
 import { displayCategories } from "./display-categories.js";
 import { format, formatDistanceToNow } from "date-fns";
 
@@ -389,6 +390,23 @@ body::after{
 .cat-scroll{scrollbar-width:none}
 .cat-scroll button{min-height:40px}
 .card-slideshow-icon img{max-height:88%;width:auto!important;aspect-ratio:1}
+.bureau-suite{grid-column:1/-1;background:linear-gradient(112deg,${T.cyan}0a,${T.purple}13),${T.bgAlt};border:1px solid ${T.cyan}50;border-radius:12px;padding:clamp(12px,2vw,22px);min-width:0}
+.bureau-suite header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.bureau-suite header img{border-radius:14px}
+.bureau-suite h2{margin:0 0 4px;color:${T.text};font:700 20px/1.35 Orbitron,sans-serif}
+.bureau-suite p{margin:0;color:${T.textSec};font-size:14px;line-height:1.45}
+.bureau-editors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,264px),1fr));gap:12px}
+.bureau-editors article{display:flex;flex-direction:column;justify-content:space-between;border:1px solid ${T.border};border-radius:8px;overflow:hidden;background:${T.bgAlt}}
+.bureau-editors button{color:${T.text};background:transparent;cursor:pointer;border:0}
+.bureau-editors button:focus-visible{outline:2px solid ${T.cyan};outline-offset:-3px}
+.bureau-editors button:hover{background:${T.cyan}12}
+.bureau-details{display:flex;align-items:center;gap:14px;text-align:left;padding:14px;flex:1}
+.bureau-details strong{display:block;font:700 16px/1.4 Orbitron,sans-serif}
+.bureau-details small{display:block;margin-top:6px;color:${T.textSec};font:13px 'JetBrains Mono',monospace}
+.bureau-editors footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:6px 12px 12px}
+.bureau-editors footer span{font:11px/1.5 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.025em}
+.bureau-editors footer button{font:700 13px 'JetBrains Mono',monospace;color:${T.cyan};border:1px solid ${T.cyan}77;border-radius:5px;min-height:44px;padding:0 13px;text-transform:uppercase}
+@media(max-width:380px){.bureau-suite header img{width:42px;height:42px}.bureau-suite h2{font-size:16px}.bureau-details img{max-width:68px;max-height:68px}.bureau-details{gap:10px;padding:10px}.bureau-editors footer{padding:6px 8px 8px}.bureau-editors footer span{font-size:10px}.bureau-editors footer button{padding:0 8px}}
 .market-brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
 .market-brand button{min-height:40px}
 .market-search{position:relative;flex:1 1 160px;max-width:320px}
@@ -607,6 +625,44 @@ function CardSlideshow({ app, shots }) {
 }
 
 /* ─── App Card ─────────────────────────────────────────────────────────────── */
+
+function BureauSuite({ members, onSelect, onInstall }) {
+  return (
+    <section className="bureau-suite" aria-label="Bureau Suite">
+      <header>
+        <img src="/icons/bureau-suite.svg" alt="" width="56" height="56" />
+        <div>
+          <h2>Bureau Suite</h2>
+          <p>Choose an editor to see its details or install it separately.</p>
+        </div>
+      </header>
+      <div className="bureau-editors">
+        {members.map(app => {
+          const runtime = runtimeContractInfo(app);
+          return (
+            <article key={app.appId}>
+              <button type="button" className="bureau-details" onClick={() => onSelect(app.appId)}>
+                <AppIcon app={app} size={88} />
+                <span>
+                  <strong>{app.name}</strong>
+                  <small>v{app.marketingVersion || app.version}</small>
+                </span>
+              </button>
+              <footer>
+                <span title={runtime.detail} style={{ color: runtime.color }}>{runtime.label}</span>
+                {canStoreInstall(app) ?
+                  <button type="button" className="bureau-install"
+                      aria-label={storeInstallLabel(app) + " " + app.name}
+                      onClick={() => onInstall(app)}>{storeInstallLabel(app)}</button> :
+                  <button type="button" onClick={() => onSelect(app.appId)}>Details</button>}
+              </footer>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 function AppCard({ app, onSelect, onInstall }) {
   const [hov, setHov] = useState(false);
@@ -2039,6 +2095,7 @@ function App() {
   // published at all, and 18 of the 20 rows that did survive carried a stale packageId,
   // so an INSTALL clicked during the flash targeted a package the catalog no longer
   // serves. The served catalog is now the only catalog.
+  const [bureauIds, setBureauIds] = useState([]);
   const [catalogState, setCatalogState] = useState("loading"); // loading | ready | error
   const publicApps = useMemo(() => apps.filter(isVisibleInPublicBazaar), [apps]);
 
@@ -2075,6 +2132,7 @@ function App() {
             const policy = await policyPromise;
             const projected = normalize(src, policy);
             registerLiveCapabilities(projected);
+            setBureauIds(bureauMembers(j.suites, projected));
             setApps(projected);
             setCatalogState("ready");
             return;
@@ -2133,11 +2191,12 @@ function App() {
     const q = query.trim().toLowerCase();
     return publicApps.filter((a) => {
       const catOk = category === "All" || a.categories.some((c) => c.toLowerCase() === category.toLowerCase());
-      const qOk = !q || [a.name, a.shortDescription, a.summary, a.upstreamAuthor, a.author?.name]
+      const qOk = !q || (bureauIds.includes(a.appId) && "bureau suite".includes(q)) ||
+        [a.name, a.shortDescription, a.summary, a.upstreamAuthor, a.author?.name]
         .filter(Boolean).some((f) => f.toLowerCase().includes(q));
       return catOk && qOk;
     });
-  }, [publicApps, query, category]);
+  }, [publicApps, query, category, bureauIds]);
 
   const selectedApp = useMemo(() => publicApps.find((a) => a.appId === selectedId), [publicApps, selectedId]);
   const [detailInitTab, setDetailInitTab] = useState(null);
@@ -2350,7 +2409,9 @@ function App() {
             gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 310px), 1fr))",
             gap: 16,
           }}>
-            {filtered.map((app, i) => (
+            {groupBureau(filtered, bureauIds).map((app, i) => !app.appId && Array.isArray(app.members) ? (
+              <BureauSuite key="bureau" members={app.members} onSelect={onSelect} onInstall={onInstall} />
+            ) : (
               <div key={app.appId} style={{ animationDelay: `${i * 60}ms` }}>
                 <AppCard app={app} onSelect={onSelect} onInstall={onInstall} />
               </div>

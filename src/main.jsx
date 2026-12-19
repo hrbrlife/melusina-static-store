@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { createRoot } from "react-dom/client";
-import { bureauMembers, groupBureau } from "./bureau-suite.mjs";
+import { bureauMembers, robofolioMembers, groupSuites, matchesSuite } from "./bureau-suite.mjs";
 import { displayCategories } from "./display-categories.js";
 import { format, formatDistanceToNow } from "date-fns";
 
@@ -626,14 +626,17 @@ function CardSlideshow({ app, shots }) {
 
 /* ─── App Card ─────────────────────────────────────────────────────────────── */
 
-function BureauSuite({ members, onSelect, onInstall }) {
+function AppSuite({ suite, onSelect, onInstall }) {
+  const { appTitle, suiteIcon, members } = suite;
   return (
-    <section className="bureau-suite" aria-label="Bureau Suite">
+    <section className="bureau-suite" aria-label={appTitle}>
       <header>
-        <img src="/icons/bureau-suite.svg" alt="" width="56" height="56" />
+        <img src={"/icons" + suiteIcon} alt="" width="56" height="56" />
         <div>
-          <h2>Bureau Suite</h2>
-          <p>Choose an editor to see its details or install it separately.</p>
+          <h2>{appTitle}</h2>
+          <p>{appTitle === "Robofolio"
+            ? "Keep your contacts, calendar and passwords in separate Pearls. Install the apps you need."
+            : "Choose an editor to see its details or install it separately."}</p>
         </div>
       </header>
       <div className="bureau-editors">
@@ -2095,6 +2098,7 @@ function App() {
   // published at all, and 18 of the 20 rows that did survive carried a stale packageId,
   // so an INSTALL clicked during the flash targeted a package the catalog no longer
   // serves. The served catalog is now the only catalog.
+  const [robofolioIds, setRobofolioIds] = useState([]);
   const [bureauIds, setBureauIds] = useState([]);
   const [catalogState, setCatalogState] = useState("loading"); // loading | ready | error
   const publicApps = useMemo(() => apps.filter(isVisibleInPublicBazaar), [apps]);
@@ -2133,6 +2137,7 @@ function App() {
             const projected = normalize(src, policy);
             registerLiveCapabilities(projected);
             setBureauIds(bureauMembers(j.suites, projected));
+            setRobofolioIds(robofolioMembers(j.suites, projected));
             setApps(projected);
             setCatalogState("ready");
             return;
@@ -2191,12 +2196,12 @@ function App() {
     const q = query.trim().toLowerCase();
     return publicApps.filter((a) => {
       const catOk = category === "All" || a.categories.some((c) => c.toLowerCase() === category.toLowerCase());
-      const qOk = !q || (bureauIds.includes(a.appId) && "bureau suite".includes(q)) ||
+      const qOk = !q || matchesSuite(q, a.appId, bureauIds, robofolioIds) ||
         [a.name, a.shortDescription, a.summary, a.upstreamAuthor, a.author?.name]
         .filter(Boolean).some((f) => f.toLowerCase().includes(q));
       return catOk && qOk;
     });
-  }, [publicApps, query, category, bureauIds]);
+  }, [publicApps, query, category, bureauIds, robofolioIds]);
 
   const selectedApp = useMemo(() => publicApps.find((a) => a.appId === selectedId), [publicApps, selectedId]);
   const [detailInitTab, setDetailInitTab] = useState(null);
@@ -2409,8 +2414,8 @@ function App() {
             gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 310px), 1fr))",
             gap: 16,
           }}>
-            {groupBureau(filtered, bureauIds).map((app, i) => !app.appId && Array.isArray(app.members) ? (
-              <BureauSuite key="bureau" members={app.members} onSelect={onSelect} onInstall={onInstall} />
+            {groupSuites(filtered, bureauIds, robofolioIds).map((app, i) => !app.appId && Array.isArray(app.members) ? (
+              <AppSuite key={app.appTitle} suite={app} onSelect={onSelect} onInstall={onInstall} />
             ) : (
               <div key={app.appId} style={{ animationDelay: `${i * 60}ms` }}>
                 <AppCard app={app} onSelect={onSelect} onInstall={onInstall} />

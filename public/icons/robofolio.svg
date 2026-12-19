@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Robofolio</title>
+  <defs>
+    <linearGradient id="metal" x2="0.35" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#a1d6f1"/></linearGradient>
+    <linearGradient id="case" x2="0" y2="1"><stop stop-color="#4fdfdb"/><stop offset="1" stop-color="#04929d"/></linearGradient>
+    <linearGradient id="visor" x2="0" y2="1"><stop stop-color="#415788"/><stop offset="1" stop-color="#121c41"/></linearGradient>
+  </defs>
+  <g stroke="#162745" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M64 30V12"/><circle cx="64" cy="12" r="8" fill="#ffb332"/>
+    <path d="M61 11q0-2 3-2" stroke="#fff4c0" stroke-width="2.7"/>
+    <rect x="7" y="46" width="114" height="28" rx="8" fill="#06aab6"/>
+    <rect x="17" y="26" width="94" height="64" rx="23" fill="url(#metal)"/>
+    <rect x="27" y="39" width="74" height="37" rx="17" fill="url(#visor)"/>
+    <path d="M34 52q3-8 12-8h26" fill="none" stroke="#6d89b1" stroke-width="3"/>
+    <path d="M47 54v8m34-8v8" stroke="#69fff1" stroke-width="8"/>
+    <path d="M58 62q6 6 12 0" fill="none" stroke="#f4fdff" stroke-width="3"/>
+    <path d="M6 80q0-6 7-6h30q5 0 9 4l5 5h58q8 0 7 9l-5 21q-1 8-10 8H21q-9 0-10-8Z" fill="url(#case)"/>
+    <path d="M13 81h29l11 9h61" stroke="#b8fff0" stroke-width="3" fill="none"/>
+    <path d="M16 111l2 3q1 2 6 2h80q6 0 8-5" fill="none" stroke="#006884" stroke-width="3"/>
+    <rect x="50" y="93" width="28" height="15" rx="5" fill="#ffc94e" stroke-width="3"/>
+    <path d="M58 99h12" stroke="#fffac4" stroke-width="3"/>
+  </g>
+</svg>

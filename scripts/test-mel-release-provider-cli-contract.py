@@ -1970,10 +1970,10 @@ def test_checked_in_default_bazaar_catalog_is_complete_and_release_gated():
     assert document["installation_policy_version"] == 1, document
     assert sum(app["appId"] == CYBERTELLER_CONFIG_APP_ID for app in entries.values()) == 1, entries
     assert document["scoped_cohorts"]["msb"]["app_ids"].count(CYBERTELLER_CONFIG_APP_ID) == 1, document
-    assert sum(app["catalog_name"] == "GoldKey" for app in entries.values()) == 1, entries
+    assert sum(app["catalog_name"] == "Robofolio Secrets" for app in entries.values()) == 1, entries
     goldkey = entries[PRODUCTION_GOLDKEY_APP_ID]
     assert (goldkey["name"], goldkey["source_path"], goldkey["catalog_name"], goldkey["catalog_slug"]) == (
-        "goldkey", "GoldKey", "GoldKey", "goldkey",
+        "goldkey", "GoldKey", "Robofolio Secrets", "goldkey",
     ), goldkey
     expected_public_names = {
         "021x360jnqz798taefscu7r69a0xvvqyhfwfjadq8g2f9wuqm5h0": "Lobby",

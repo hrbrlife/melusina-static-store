@@ -38,3 +38,20 @@ node scripts/project-bureau-suite.mjs "$STAGE" "$DEVELOPMENT_UI" --robofolio
 ```
 
 Search for Robofolio on desktop and phone. Confirm that each card opens its own details and Install URL. Check that the old names find the corresponding app and a single result remains a regular card. In the Shell, verify that two or more installed members share a heading in Apps and the desktop launcher.
+
+## Installing a complete suite on Alpha
+
+Bureau Suite and Robofolio offer **Install all** alongside the individual Install buttons. The action appears only when all members are visible and eligible and the complete ordered set of public package IDs has canonical URLs. A filtered subset keeps the individual controls.
+
+The Shell opens one page for the suite. A direct click supplies a one-use message from the exact Bazaar tab to the configured Shell origin. The Shell compares the sender, suite and ordered package IDs against its own public catalog. A copied URL, a blocked popup or a stale selection requires explicit review in the Shell. Sign-in is required. Each member still follows the normal package verification and account installation methods. The operation skips current and newer installs, retries missing apps after a failure, and never opens a Pearl, grants access or upgrades saved Pearls. Each member keeps its own approval and signature.
+
+With the matching Shell deployed, refresh a disposable development UI that already has the suite groups and the development installation policy. Run these commands from the Store checkout.
+
+```sh
+node --test src/bureau-suite.test.mjs src/suite-install.test.mjs
+node scripts/project-suite-install.mjs "$DEVELOPMENT_UI" --write
+node scripts/project-suite-install.mjs "$DEVELOPMENT_UI"
+(cd "$DEVELOPMENT_UI" && VITE_DEVELOPMENT_PROFILE=melusina-remote-development-v1 node node_modules/vite/bin/vite.js build)
+```
+
+The governed profile keeps its existing install controls. Test a new account, a partial install, a repeat install and an ordinary app card. Open the Shell URL directly and check that it waits for review. Test at desktop and mobile widths.

@@ -1,3 +1,4 @@
+import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";
 /*
  * static_store — the Melusina App Bazaar store SPA (Tier 3 public tool).
  * SPDX-License-Identifier: AGPL-3.0-or-later
@@ -392,6 +393,11 @@ body::after{
 .card-slideshow-icon img{max-height:88%;width:auto!important;aspect-ratio:1}
 .bureau-suite{grid-column:1/-1;background:linear-gradient(112deg,${T.cyan}0a,${T.purple}13),${T.bgAlt};border:1px solid ${T.cyan}50;border-radius:12px;padding:clamp(12px,2vw,22px);min-width:0}
 .bureau-suite header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.bureau-suite header>div{flex:1;min-width:0}
+.bureau-suite .install-suite{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 18px;font:700 15px Inter,sans-serif;color:#092033;background:${T.cyan};border:1px solid transparent;border-radius:8px;cursor:pointer}
+.bureau-suite .install-suite:hover{filter:brightness(1.09)}
+.bureau-suite .install-suite:focus-visible{outline:3px solid ${T.text};outline-offset:3px}
+@media(max-width:680px){.bureau-suite header{flex-wrap:wrap;gap:12px}.bureau-suite .install-suite{width:100%}}
 .bureau-suite header img{border-radius:14px}
 .bureau-suite h2{margin:0 0 4px;color:${T.text};font:700 20px/1.35 Orbitron,sans-serif}
 .bureau-suite p{margin:0;color:${T.textSec};font-size:14px;line-height:1.45}
@@ -628,16 +634,28 @@ function CardSlideshow({ app, shots }) {
 
 function AppSuite({ suite, onSelect, onInstall }) {
   const { appTitle, suiteIcon, members } = suite;
+  const selection = suiteSelection(suite, canStoreInstall, import.meta.env?.VITE_DEVELOPMENT_PROFILE);
   return (
     <section className="bureau-suite" aria-label={appTitle}>
       <header>
         <img src={"/icons" + suiteIcon} alt="" width="56" height="56" />
         <div>
           <h2>{appTitle}</h2>
-          <p>{appTitle === "Robofolio"
-            ? "Keep your contacts, calendar and passwords in separate Pearls. Install the apps you need."
-            : "Choose an editor to see its details or install it separately."}</p>
+          <p>{selection
+            ? "Install together or choose individual apps. Existing Pearls keep their versions."
+            : "Select an app to see its details or install it separately."}</p>
         </div>
+        {selection && (
+          <button type="button" className="install-suite"
+              aria-label={`Install all ${members.length} apps in ${appTitle}`}
+              onClick={() => openSuiteInstall(selection)}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+            </svg>
+            Install all {members.length} apps
+          </button>
+        )}
       </header>
       <div className="bureau-editors">
         {members.map(app => {

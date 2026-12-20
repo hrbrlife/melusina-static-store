@@ -57,15 +57,11 @@ test("Robofolio and Bureau group independently after filtering and retain origin
   assert.deepEqual(robofolioMembers([robo], all.concat(rows[1])), []);
 });
 
-test("old labels find only the matching member of a verified suite", () => {
-  const find = q => rows.filter(r => matchesSuite(q, r.appId, { bureau: ids, robofolio: Object.values(ROBOFOLIO) }));
-  assert.deepEqual(find("bureau"), []);
-  assert.deepEqual(find("goldkey"), [rows[2]]);
-  assert.deepEqual(find("goldenkey"), [rows[2]]);
-  assert.deepEqual(find("bureau contacts"), [rows[0]]);
-  assert.deepEqual(find("bureau calendar"), [rows[1]]);
-  assert.deepEqual(find("robofolio"), rows);
-  assert.equal(matchesSuite("goldkey", ROBOFOLIO.secrets, { bureau: ids }), false);
+test("search uses the public suite name and selected members", () => {
+  const groups = { bureau: ids, robofolio: Object.values(ROBOFOLIO) };
+  assert.deepEqual(rows.filter(r => matchesSuite("robofolio", r.appId, groups)), rows);
+  assert.deepEqual(rows.filter(r => matchesSuite("bureau", r.appId, groups)), []);
+  assert.equal(matchesSuite("robofolio", ROBOFOLIO.secrets, { bureau: ids }), false);
 });
 
 import { SUITES, MIPROPTI, HRBOCK, ROBOVOUS, suiteMembership } from "./bureau-suite.mjs";

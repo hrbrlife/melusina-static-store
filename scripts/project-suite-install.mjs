@@ -37,7 +37,8 @@ for (const statement of ["setSuiteIds(suiteMembership(j.suites, projected));",
 assert.doesNotMatch(updated, /bureauIds|robofolioIds/);
 const imports = 'import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";';
 if (!updated.includes(imports)) updated = imports + "\n" + updated;
-for (const [begin, end] of [[".bureau-suite{grid-column:", ".bureau-suite header img{"],
+for (const [begin, end] of [["const runtimeContractInfo = (app) => {", "\n};"],
+  [".bureau-suite{grid-column:", ".bureau-suite header img{"],
   ["function AppSuite(", "function AppCard("]]) {
   const a = canonical.indexOf(begin), b = canonical.indexOf(end, a);
   const c = updated.indexOf(begin), d = updated.indexOf(end, c);

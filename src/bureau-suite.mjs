@@ -35,19 +35,9 @@ export const SUITES = Object.freeze([
 
 export const ROBOVOUS = "yrj9mjcakaz4rmadm6w4dcyqekdtfqdvhxxjensxh03crp96cg6h";
 
-const formerNames = new Map([
-  [ROBOFOLIO.contacts, ["bureau contacts"]],
-  [ROBOFOLIO.cal, ["bureau calendar", "bureau cal", "robofolio calendar"]],
-  [ROBOFOLIO.secrets, ["goldkey", "goldenkey", "gold key", "golden key"]],
-]);
-
 export function matchesSuite(needle, appId, groups) {
-  const family = SUITES.find(({ id }) => groups[id]?.includes(appId));
-  if (!family) return false;
-  const title = family.name.toLowerCase();
-  if (title.includes(needle)) return true;
-  if (family.id !== "robofolio" || "bureau".startsWith(needle)) return false;
-  return Boolean(formerNames.get(appId)?.some(name => name.includes(needle)));
+  return SUITES.some(({ id, name }) =>
+    groups[id]?.includes(appId) && name.toLowerCase().includes(needle));
 }
 
 export function suiteMembership(suites, apps) {

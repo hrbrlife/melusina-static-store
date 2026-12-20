@@ -102,13 +102,13 @@ const runtimeContractInfo = (app) => {
   if (rc?.status === "declared" || signedDeclaration) {
     return {
       label: "runtime proof pending",
-      detail: "This release declares its visible launch and sidecar checks; the real post-install proof is still required.",
+      detail: "Runtime certification requires a verified launch and service checks.",
       color: T.yellow,
     };
   }
   return {
     label: "runtime uncertified",
-    detail: rc?.reason || "This legacy release predates the release-bound runtime-contract gate.",
+    detail: rc?.reason || "This package has no runtime certification.",
     color: T.magenta,
   };
 };
@@ -654,7 +654,7 @@ function AppSuite({ suite, onSelect, onInstall }) {
     [HRBOCK.register]: "Staff records, contracts and leave",
     [HRBOCK.deploy]: "Staffing and job assignments",
     [HRBOCK.payroll]: "Pay runs, approvals and payslips",
-    [HRBOCK.safety]: "Site risks, incidents and safety checks",
+    [HRBOCK.safety]: "Site risks and incidents",
     [HRBOCK.academy]: "Courses and qualifications",
   };
   const selection = suiteSelection(suite, canStoreInstall, import.meta.env?.VITE_DEVELOPMENT_PROFILE);
@@ -665,7 +665,7 @@ function AppSuite({ suite, onSelect, onInstall }) {
         <div>
           <h2>{appTitle}</h2>
           <p>{selection
-            ? "Install together or choose individual apps. Existing Pearls keep their versions."
+            ? "Install the suite or choose an app to get started."
             : "Select an app to see its details or install it separately."}</p>
         </div>
         {selection && (

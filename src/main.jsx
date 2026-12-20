@@ -8,7 +8,7 @@ import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";
  */
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { createRoot } from "react-dom/client";
-import { bureauMembers, robofolioMembers, groupSuites, matchesSuite } from "./bureau-suite.mjs";
+import { MIPROPTI, HRBOCK, suiteMembership, groupSuites, matchesSuite } from "./bureau-suite.mjs";
 import { displayCategories } from "./display-categories.js";
 import { format, formatDistanceToNow } from "date-fns";
 
@@ -392,6 +392,19 @@ body::after{
 .cat-scroll button{min-height:40px}
 .card-slideshow-icon img{max-height:88%;width:auto!important;aspect-ratio:1}
 .bureau-suite{grid-column:1/-1;background:linear-gradient(112deg,${T.cyan}0a,${T.purple}13),${T.bgAlt};border:1px solid ${T.cyan}50;border-radius:12px;padding:clamp(12px,2vw,22px);min-width:0}
+.bureau-suite{container-type:inline-size}
+.bureau-suite .bureau-editors.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.bureau-suite .five .bureau-details{gap:9px;padding:12px}
+.bureau-suite .five .bureau-details img{max-width:62px;max-height:62px}
+.bureau-suite .five .bureau-details strong{font-size:15px}
+.bureau-suite .five footer{padding-inline:10px}
+.bureau-suite .five footer span{font-size:10px}
+.bureau-suite .five footer button{padding-inline:9px}
+.bureau-suite .bureau-purpose{display:block;color:${T.textSec};font:14px/1.5 Inter,sans-serif;text-align:left;padding:0 12px 12px}
+@container(max-width:1260px){
+  .bureau-suite .bureau-editors.five{display:flex;flex-wrap:wrap}
+  .bureau-suite .five article{flex:1 1 calc(33% - 12px);min-width:min(100%,252px)}
+}
 .bureau-suite header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
 .bureau-suite header>div{flex:1;min-width:0}
 .bureau-suite .install-suite{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 18px;font:700 15px Inter,sans-serif;color:#092033;background:${T.cyan};border:1px solid transparent;border-radius:8px;cursor:pointer}
@@ -634,6 +647,16 @@ function CardSlideshow({ app, shots }) {
 
 function AppSuite({ suite, onSelect, onInstall }) {
   const { appTitle, suiteIcon, members } = suite;
+  const purpose = {
+    [MIPROPTI.building]: "Shared property, inspections and repairs",
+    [MIPROPTI.desk]: "Manage work across properties",
+    [MIPROPTI.mandate]: "Owner agreements, leases and rent",
+    [HRBOCK.register]: "Staff records, contracts and leave",
+    [HRBOCK.deploy]: "Staffing and job assignments",
+    [HRBOCK.payroll]: "Pay runs, approvals and payslips",
+    [HRBOCK.safety]: "Site risks, incidents and safety checks",
+    [HRBOCK.academy]: "Courses and qualifications",
+  };
   const selection = suiteSelection(suite, canStoreInstall, import.meta.env?.VITE_DEVELOPMENT_PROFILE);
   return (
     <section className="bureau-suite" aria-label={appTitle}>
@@ -657,7 +680,7 @@ function AppSuite({ suite, onSelect, onInstall }) {
           </button>
         )}
       </header>
-      <div className="bureau-editors">
+      <div className={members.length === 5 ? "bureau-editors five" : "bureau-editors"}>
         {members.map(app => {
           const runtime = runtimeContractInfo(app);
           return (
@@ -669,6 +692,7 @@ function AppSuite({ suite, onSelect, onInstall }) {
                   <small>v{app.marketingVersion || app.version}</small>
                 </span>
               </button>
+              {purpose[app.appId] && <span className="bureau-purpose">{purpose[app.appId]}</span>}
               <footer>
                 <span title={runtime.detail} style={{ color: runtime.color }}>{runtime.label}</span>
                 {canStoreInstall(app) ?
@@ -2116,8 +2140,7 @@ function App() {
   // published at all, and 18 of the 20 rows that did survive carried a stale packageId,
   // so an INSTALL clicked during the flash targeted a package the catalog no longer
   // serves. The served catalog is now the only catalog.
-  const [robofolioIds, setRobofolioIds] = useState([]);
-  const [bureauIds, setBureauIds] = useState([]);
+  const [suiteIds, setSuiteIds] = useState({});
   const [catalogState, setCatalogState] = useState("loading"); // loading | ready | error
   const publicApps = useMemo(() => apps.filter(isVisibleInPublicBazaar), [apps]);
 
@@ -2154,8 +2177,7 @@ function App() {
             const policy = await policyPromise;
             const projected = normalize(src, policy);
             registerLiveCapabilities(projected);
-            setBureauIds(bureauMembers(j.suites, projected));
-            setRobofolioIds(robofolioMembers(j.suites, projected));
+            setSuiteIds(suiteMembership(j.suites, projected));
             setApps(projected);
             setCatalogState("ready");
             return;
@@ -2214,12 +2236,12 @@ function App() {
     const q = query.trim().toLowerCase();
     return publicApps.filter((a) => {
       const catOk = category === "All" || a.categories.some((c) => c.toLowerCase() === category.toLowerCase());
-      const qOk = !q || matchesSuite(q, a.appId, bureauIds, robofolioIds) ||
+      const qOk = !q || matchesSuite(q, a.appId, suiteIds) ||
         [a.name, a.shortDescription, a.summary, a.upstreamAuthor, a.author?.name]
         .filter(Boolean).some((f) => f.toLowerCase().includes(q));
       return catOk && qOk;
     });
-  }, [publicApps, query, category, bureauIds, robofolioIds]);
+  }, [publicApps, query, category, suiteIds]);
 
   const selectedApp = useMemo(() => publicApps.find((a) => a.appId === selectedId), [publicApps, selectedId]);
   const [detailInitTab, setDetailInitTab] = useState(null);
@@ -2432,7 +2454,7 @@ function App() {
             gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 310px), 1fr))",
             gap: 16,
           }}>
-            {groupSuites(filtered, bureauIds, robofolioIds).map((app, i) => !app.appId && Array.isArray(app.members) ? (
+            {groupSuites(filtered, suiteIds).map((app, i) => !app.appId && Array.isArray(app.members) ? (
               <AppSuite key={app.appTitle} suite={app} onSelect={onSelect} onInstall={onInstall} />
             ) : (
               <div key={app.appId} style={{ animationDelay: `${i * 60}ms` }}>

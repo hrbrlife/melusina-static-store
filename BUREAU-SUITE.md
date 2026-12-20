@@ -1,4 +1,4 @@
-# Bureau Suite on Alpha
+# App suites on Alpha
 
 Bureau Suite groups Doc, Sheets, Diagram and Paint for browsing. Its header uses the original desk artwork from the Shell. Each member keeps its own app ID, signed package, installation policy, release approval, saved Pearls and action at index zero. There is no suite executable. Robofolio groups Contacts, Cal and Secrets separately.
 
@@ -41,7 +41,7 @@ Search for Robofolio on desktop and phone. Confirm that each card opens its own 
 
 ## Installing a complete suite on Alpha
 
-Bureau Suite and Robofolio offer **Install all** alongside the individual Install buttons. The action appears only when all members are visible and eligible and the complete ordered set of public package IDs has canonical URLs. A filtered subset keeps the individual controls.
+Bureau Suite, Robofolio, MiPropti Suite and HRbock Suite offer **Install all** alongside the individual Install buttons. The action appears only when all members are visible and eligible and the complete ordered set of public package IDs has canonical URLs. A filtered subset keeps the individual controls.
 
 The Shell opens one page for the suite. A direct click supplies a one-use message from the exact Bazaar tab to the configured Shell origin. The Shell compares the sender, suite and ordered package IDs against its own public catalog. A copied URL, a blocked popup or a stale selection requires explicit review in the Shell. Sign-in is required. Each member still follows the normal package verification and account installation methods. The operation skips current and newer installs, retries missing apps after a failure, and never opens a Pearl, grants access or upgrades saved Pearls. Each member keeps its own approval and signature.
 
@@ -56,4 +56,18 @@ node scripts/project-suite-install.mjs "$DEVELOPMENT_UI"
 
 The governed profile keeps its existing install controls. Test a new account, a partial install, a repeat install and an ordinary app card. Open the Shell URL directly and check that it waits for review. Test at desktop and mobile widths.
 
-The [product layout proposal](SUITE-BOUNDARIES.md) covers MiPropti, HRbock and RoboVous.
+## MiPropti, HRbock and RoboVous
+
+Use the [product layout](SUITE-BOUNDARIES.md) when selecting releases. MiPropti includes Building, Operator Desk and Owner Mandate. HRbock includes Register, Deploy, Payroll, Safety and Academy. RoboVous keeps one booking calendar type with its own install button. Its projection verifies the signed grid icon and rejects membership in a suite.
+
+For a new Alpha stage, retain both existing suite definitions. Run these steps before the frontend build above. Keep the public index and the Shell configuration together. A single-app release should preserve all other entries and all four suite records.
+
+```sh
+for product in mipropti hrbock robovous
+do
+  node scripts/project-bureau-suite.mjs "$STAGE" "$DEVELOPMENT_UI" --"$product" --write
+  node scripts/project-bureau-suite.mjs "$STAGE" "$DEVELOPMENT_UI" --"$product"
+done
+```
+
+Search by suite name and by individual product. Install one member, then the suite and then the suite again. Look for each app once under Apps and New Pearl → All apps. Check that collapsing the group hides only those launch buttons. A single favorite should stay directly accessible. Check that RoboVous is available outside every group.

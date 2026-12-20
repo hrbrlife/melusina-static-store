@@ -1,4 +1,4 @@
-import { BUREAU, ROBOFOLIO } from "./bureau-suite.mjs";
+import { SUITES } from "./bureau-suite.mjs";
 
 // The release profile fixes both destinations. A catalog, query parameter,
 // or app card can never choose a Shell or provide an install command.
@@ -8,10 +8,10 @@ export function suiteSelection(suite, eligible, profile) {
     profile === "melusina-local-development-v1" ?
       { shell: "http://local.sandstorm.io:6090", store: "http://local.sandstorm.io:6092" } : null;
   if (!targets || !Array.isArray(suite?.members)) return null;
-  const id = suite.appTitle === "Bureau Suite" ? "bureau" :
-    suite.appTitle === "Robofolio" ? "robofolio" : null;
-  if (!id) return null;
-  const allowed = Object.values(id === "bureau" ? BUREAU : ROBOFOLIO);
+  const family = SUITES.find(entry => entry.name === suite.appTitle);
+  if (!family) return null;
+  const { id } = family;
+  const allowed = Object.values(family.apps);
   const rows = suite.members;
   if (rows.length !== allowed.length || !allowed.every(key => rows.some(row => row?.appId === key)) ||
       rows.some(row => !eligible(row) || row.dev || row.appStallOnly ||

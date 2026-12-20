@@ -14,14 +14,30 @@ const dest = resolve(target, "src");
 assert.notEqual(src, dest);
 const read = file => readFileSync(file, "utf8");
 assert.match(read(resolve(dest, "installation-policy.js")), /const DEVELOPMENT_EDITION = true;/);
-assert.equal(read(resolve(dest, "bureau-suite.mjs")), read(resolve(src, "bureau-suite.mjs")));
+const groupsPath = resolve(dest, "bureau-suite.mjs");
+const groupsModule = read(resolve(src, "bureau-suite.mjs"));
 const canonical = read(resolve(src, "main.jsx"));
 const file = resolve(dest, "main.jsx");
 const original = read(file);
-let updated = original;
+// Migrate the original two-suite UI while preserving its Alpha-specific
+// access policy, public-app filtering and individual install path.
+let updated = original
+  .replace("bureauMembers, robofolioMembers, groupSuites", "suiteMembership, groupSuites")
+  .replace("import { suiteMembership, groupSuites", "import { MIPROPTI, HRBOCK, suiteMembership, groupSuites")
+  .replace("  const [robofolioIds, setRobofolioIds] = useState([]);\n" +
+    "  const [bureauIds, setBureauIds] = useState([]);", "  const [suiteIds, setSuiteIds] = useState({});")
+  .replace("            setBureauIds(bureauMembers(j.suites, projected));\n" +
+    "            setRobofolioIds(robofolioMembers(j.suites, projected));",
+    "            setSuiteIds(suiteMembership(j.suites, projected));")
+  .replaceAll("bureauIds, robofolioIds", "suiteIds");
+for (const statement of ["setSuiteIds(suiteMembership(j.suites, projected));",
+  "matchesSuite(q, a.appId, suiteIds)", "groupSuites(filtered, suiteIds)"]) {
+  assert.ok(updated.includes(statement) && canonical.includes(statement), statement);
+}
+assert.doesNotMatch(updated, /bureauIds|robofolioIds/);
 const imports = 'import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";';
 if (!updated.includes(imports)) updated = imports + "\n" + updated;
-for (const [begin, end] of [[".bureau-suite header{", ".bureau-suite header img{"],
+for (const [begin, end] of [[".bureau-suite{grid-column:", ".bureau-suite header img{"],
   ["function AppSuite(", "function AppCard("]]) {
   const a = canonical.indexOf(begin), b = canonical.indexOf(end, a);
   const c = updated.indexOf(begin), d = updated.indexOf(end, c);
@@ -31,9 +47,11 @@ for (const [begin, end] of [[".bureau-suite header{", ".bureau-suite header img{
 const moduleText = read(resolve(src, "suite-install.mjs"));
 const modulePath = resolve(dest, "suite-install.mjs");
 if (flag === "--write") {
+  writeFileSync(groupsPath, groupsModule);
   writeFileSync(modulePath, moduleText);
   writeFileSync(file, updated);
 }
+assert.equal(read(groupsPath), groupsModule);
 assert.equal(read(file), updated);
 assert.equal(read(modulePath), moduleText);
 console.log("Suite install controls match the release source.");

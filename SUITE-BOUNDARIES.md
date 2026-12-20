@@ -1,8 +1,8 @@
 # Which apps belong together?
 
-**Decision proposal · 20 December 2026** · The Alpha Bazaar already offers one-click installation for Bureau Suite and Robofolio. The three product layouts below are recommendations. All nine reviewed packages keep their current IDs and one creation action each. Version links point to the source revisions listed in Alpha.
+**Alpha layout · 20 December 2026** · Bureau Suite, Robofolio, MiPropti Suite and HRbock Suite offer group and individual installs. RoboVous remains a standalone booking calendar. The nine packages reviewed here retain their IDs and one creation action each. Version links point to the source revisions reviewed. The workflow examples and proposed permissions below guide app design. Installing a suite does not provision roles or connect Pearls.
 
-| Family | What Bazaar should offer | What a user creates |
+| Family | What Bazaar offers | What a user creates |
 | --- | --- | --- |
 | **MiPropti** | One suite with three independently installable apps | A building, an operator desk or an owner mandate |
 | **HRbock** | One suite with five independently installable apps | An employer’s register, deployment desk, payroll, safety file or academy |

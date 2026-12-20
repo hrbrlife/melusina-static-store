@@ -1,4 +1,4 @@
-// Display only. The catalog still controls installation and each app owns its launches.
+// Public suite identities. Only the release catalog selects versions and packages.
 export const BUREAU = Object.freeze({
   doc: "v38a293urgrhgpppr5q15j3chfv965zhqvte5v3terdhfxrd4h5h",
   sheets: "fz7r56h1kr79g4v65cgxf7dv85ymt3ysas2em90739ry3vczt8t0",
@@ -12,19 +12,51 @@ export const ROBOFOLIO = Object.freeze({
   secrets: "quckdm544ydg12dmx8jt7t6vgnmy2trtt8jnsjv3afxvcfas4hvh",
 });
 
+export const MIPROPTI = Object.freeze({
+  building: "trnexckeqk52ueny78tu571791g6e8s1wmyfq0c9djcdcr5xfchh",
+  desk: "t3s9wv96ss92ka3eftxqg5qm8e5ezw07xyuk1xdm2prj1kn058wh",
+  mandate: "kwr1wh28napqprfqg585g4qtj9xvm7qyme5n0fhpz2ux3s9g8vhh",
+});
+
+export const HRBOCK = Object.freeze({
+  register: "z9rf4c9x2shvsdyze467jwaqh8ntpzvd5q6gfmzht4apa5m4cv70",
+  deploy: "ktkcf0aspy4eqqs079e3dnw3v5rkn54eg4vf3kxx1wvtx18xqsg0",
+  payroll: "s3441hau5p52vc8vhfzmzkkp16p13ya1tmvp15ku5hm2kyqueaqh",
+  safety: "te50yudqxksm9ghu3t4cpvfaaph4sh19a92n3u00z05m1uf46cd0",
+  academy: "6jgjw71rjqffp9r6w3hph0w2t8js3yfzpt9tkrcm2kfajmzqst4h",
+});
+
+export const SUITES = Object.freeze([
+  { id: "bureau", name: "Bureau Suite", icon: "/bureau-suite.svg", apps: BUREAU },
+  { id: "robofolio", name: "Robofolio", icon: "/robofolio.svg", apps: ROBOFOLIO },
+  { id: "mipropti", name: "MiPropti Suite", icon: "/mipropti.svg", apps: MIPROPTI },
+  { id: "hrbock", name: "HRbock Suite", icon: "/hrbock.svg", apps: HRBOCK },
+].map(Object.freeze));
+
+export const ROBOVOUS = "yrj9mjcakaz4rmadm6w4dcyqekdtfqdvhxxjensxh03crp96cg6h";
+
 const formerNames = new Map([
   [ROBOFOLIO.contacts, ["bureau contacts"]],
   [ROBOFOLIO.cal, ["bureau calendar", "bureau cal", "robofolio calendar"]],
   [ROBOFOLIO.secrets, ["goldkey", "goldenkey", "gold key", "golden key"]],
 ]);
 
-export function matchesSuite(needle, appId, bureauIds, robofolioIds) {
-  if (bureauIds.includes(appId)) return "bureau suite".includes(needle);
-  if (!robofolioIds.includes(appId)) return false;
-  if ("robofolio".includes(needle)) return true;
-  // A search for the old suite alone should only surface that suite.
-  if ("bureau".startsWith(needle)) return false;
+export function matchesSuite(needle, appId, groups) {
+  const family = SUITES.find(({ id }) => groups[id]?.includes(appId));
+  if (!family) return false;
+  const title = family.name.toLowerCase();
+  if (title.includes(needle)) return true;
+  if (family.id !== "robofolio" || "bureau".startsWith(needle)) return false;
   return Boolean(formerNames.get(appId)?.some(name => name.includes(needle)));
+}
+
+export function suiteMembership(suites, apps) {
+  const groups = {};
+  for (const { id, name, apps: allowed } of SUITES) {
+    const ids = validatedMembers(suites, apps, id, name, allowed);
+    if (ids.length) groups[id] = Object.freeze(ids);
+  }
+  return Object.freeze(groups);
 }
 
 export const bureauMembers = (suites, apps) =>
@@ -43,7 +75,8 @@ function validatedMembers(suites, apps, id, name, allowed) {
   for (const member of members) {
     if (!member || !Object.hasOwn(allowed, member.id) || allowed[member.id] !== member.appId ||
         member.actionIndex !== 0 || ids.includes(member.appId) ||
-        apps.filter(app => app?.appId === member.appId).length !== 1) return [];
+        apps.filter(app => app?.appId === member.appId).length !== 1 ||
+        apps.some(app => app?.appId === member.appId && (app.appStallOnly || app.dev))) return [];
     ids.push(member.appId);
   }
   return ids;
@@ -55,8 +88,9 @@ export function groupBureau(rows, ids) {
   return groupRows(rows, ids, "Bureau Suite", "/bureau-suite.svg");
 }
 
-export function groupSuites(rows, bureauIds, robofolioIds) {
-  return groupRows(groupBureau(rows, bureauIds), robofolioIds, "Robofolio", "/robofolio.svg");
+export function groupSuites(rows, groups) {
+  return SUITES.reduce((result, family) =>
+    groupRows(result, groups[family.id], family.name, family.icon), rows);
 }
 
 function groupRows(rows, ids, appTitle, suiteIcon) {

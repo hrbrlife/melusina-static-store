@@ -7,13 +7,17 @@ import { createHash } from "node:crypto";
 import { createReadStream, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUREAU, ROBOFOLIO, bureauMembers, robofolioMembers } from "../src/bureau-suite.mjs";
+import { SUITES, ROBOVOUS, suiteMembership } from "../src/bureau-suite.mjs";
 
 const [stage, ui, ...flags] = process.argv.slice(2);
 const flag = flags.includes("--write");
-const robofolio = flags.includes("--robofolio");
-if (!stage || !ui || flags.some(arg => !["--write", "--robofolio"].includes(arg))) {
-  throw new Error("Usage: node scripts/project-bureau-suite.mjs STAGE DEVELOPMENT_UI [--robofolio] [--write]");
+const choices = flags.filter(option => option !== "--write");
+const selected = choices[0] || "--bureau";
+const definition = SUITES.find(entry => selected === "--" + entry.id);
+const standalone = selected === "--robovous";
+if (!stage || !ui || choices.length > 1 || (!definition && !standalone)) {
+  throw new Error("Usage: node scripts/project-bureau-suite.mjs STAGE DEVELOPMENT_UI " +
+    "[--bureau|--robofolio|--mipropti|--hrbock|--robovous] [--write]");
 }
 const configPath = join(stage, "config.json");
 const catalogPath = join(stage, "apps/index.json");
@@ -21,28 +25,32 @@ const mapPath = join(ui, "src/app-icon-map.js");
 const json = path => JSON.parse(readFileSync(path, "utf8"));
 const config = json(configPath), catalog = json(catalogPath);
 const extractor = fileURLToPath(new URL("./audit-spk-icon.cjs", import.meta.url));
-const family = robofolio ? ROBOFOLIO : BUREAU;
-const validate = robofolio ? robofolioMembers : bureauMembers;
-const asset = robofolio ? "robofolio.svg" : "bureau-suite.svg";
-const logo = readFileSync(new URL("../public/icons/" + asset, import.meta.url));
+const family = standalone ? { robovous: ROBOVOUS } : definition.apps;
 let iconMap = readFileSync(mapPath, "utf8");
 assert.equal(config.profile, "melusina-remote-development-v1");
 assert.ok(iconMap.startsWith("// Generated from the verified low-security native package manifests."),
   "Use the generated development map. The governed icon lock is managed separately.");
 
 const members = Object.entries(family).map(([id, appId]) => ({ id, appId, actionIndex: 0 }));
-const suite = robofolio ? { id: "robofolio", name: "Robofolio", members } :
-  { id: "bureau", name: "Bureau Suite", members };
 for (const doc of [config, catalog]) {
-  const others = (doc.suites || []).filter(entry => entry.id !== suite.id);
-  if (flag) doc.suites = [...others, suite];
-  assert.deepEqual(validate(doc.suites, doc.apps), Object.values(family));
+  if (standalone) {
+    assert.ok(!doc.suites?.some(s => s.members?.some(m => m.appId === ROBOVOUS)),
+      "RoboVous must remain independently installable");
+    continue;
+  }
+  const { id, name } = definition;
+  const others = (doc.suites || []).filter(entry => entry.id !== id);
+  if (flag) doc.suites = [...others, { id, name, members }];
+  assert.deepEqual(suiteMembership(doc.suites, doc.apps)[id], Object.values(family));
 }
 
 const pngs = new Map(), hashes = new Set();
 for (const { id, appId } of members) {
   const row = config.apps.find(a => a.appId === appId);
   const card = catalog.apps.find(a => a.appId === appId);
+  assert.equal(config.apps.filter(a => a.appId === appId).length, 1);
+  assert.equal(catalog.apps.filter(a => a.appId === appId).length, 1);
+  assert.ok(!card.appStallOnly && !row.appStallOnly && !card.dev && !row.dev);
   for (const key of ["packageId", "sha256", "sizeBytes", "version", "versionNumber", "packageUrl"]) {
     assert.equal(card[key], row[key], id + " mismatched " + key);
   }
@@ -59,11 +67,14 @@ for (const { id, appId } of members) {
   assert.equal(verified.match(/"packageId"\s*:\s*"([^"]+)"/)?.[1], row.packageId);
   assert.equal(Number(verified.match(/"version"\s*:\s*(\d+)/)?.[1]), row.versionNumber);
   assert.equal(verified.match(/"marketingVersion"\s*:\s*\{\s*"defaultText"\s*:\s*"([^"]+)"/)?.[1], row.version);
-  if (robofolio) {
+  if (selected !== "--bureau") {
+    assert.equal(card.name, row.name);
+    assert.equal(verified.match(/"title"\s*:\s*\{\s*"defaultText"\s*:\s*"([^"]+)"/)?.[1], row.name);
+  }
+  if (selected === "--robofolio") {
     const title = "Robofolio " + id[0].toUpperCase() + id.slice(1);
     assert.equal(card.name, title);
     assert.equal(row.name, title);
-    assert.equal(verified.match(/"title"\s*:\s*\{\s*"defaultText"\s*:\s*"([^"]+)"/)?.[1], title);
   }
   const png = execFileSync("bash", ["-o", "pipefail", "-c",
     'tail -c +9 -- "$1" | xz -dc | "$2" "$3" --extract appGrid png dpi2x',
@@ -75,6 +86,11 @@ for (const { id, appId } of members) {
   const path = "/icons/apps/" + appId + ".png";
   const entry = '"' + appId + '": "' + path + '"';
   const pattern = new RegExp('"' + appId + '": "/icons/apps/' + appId + '[.](png|svg)"', "g");
+  if (flag && !iconMap.includes('"' + appId + '"')) {
+    const start = "export const APP_ICON_PATHS = Object.freeze({";
+    assert.ok(iconMap.includes(start));
+    iconMap = iconMap.replace(start, start + "\n  " + entry + ",");
+  }
   assert.equal(iconMap.match(pattern)?.length, 1, "Missing or duplicate member in development icon map");
   if (flag) iconMap = iconMap.replace(pattern, entry);
   assert.ok(iconMap.includes(entry));
@@ -82,11 +98,14 @@ for (const { id, appId } of members) {
   console.log(id, row.version, row.packageId);
 }
 assert.equal(hashes.size, members.length, "Each member needs a distinct icon");
-pngs.set(join(ui, "public/icons", asset), logo);
+if (definition) {
+  const logo = readFileSync(new URL("../public/icons" + definition.icon, import.meta.url));
+  pngs.set(join(ui, "public/icons", definition.icon), logo);
+}
 if (flag) {
   for (const [file, bytes] of pngs) writeFileSync(file, bytes);
   writeFileSync(mapPath, iconMap);
-  for (const [file, doc] of [[configPath, config], [catalogPath, catalog]]) {
+  if (!standalone) for (const [file, doc] of [[configPath, config], [catalogPath, catalog]]) {
     writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
   }
 } else {

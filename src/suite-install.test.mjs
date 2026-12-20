@@ -51,3 +51,20 @@ test("one new tab receives one exact selection, with fallback review if blocked"
   openSuiteInstall(plan, browser);
   assert.equal(fallback, path);
 });
+
+import { SUITES, ROBOVOUS } from "./bureau-suite.mjs";
+
+test("property and HR suites keep separate install selections and exclude RoboVous", () => {
+  for (const { name, apps } of SUITES.slice(2)) {
+    const group = { appTitle: name, members: members(apps) };
+    assert.deepEqual(suiteSelection(group, allow, profile).packages,
+      group.members.map(row => row.packageId));
+    const [first, ...others] = group.members;
+    assert.equal(suiteSelection(group, row => row !== first, profile), null);
+    for (const rows of [others, [{ ...first, appId: ROBOVOUS }, ...others],
+      [{ ...first, packageId: others[0].packageId, packageUrl: others[0].packageUrl }, ...others]]) {
+      assert.equal(suiteSelection({ ...group, members: rows }, allow, profile), null);
+    }
+  }
+  assert.equal(suiteSelection({ appTitle: "RoboVous", members: members({ ROBOVOUS }) }, allow, profile), null);
+});

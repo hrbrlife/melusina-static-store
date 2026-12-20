@@ -55,3 +55,5 @@ node scripts/project-suite-install.mjs "$DEVELOPMENT_UI"
 ```
 
 The governed profile keeps its existing install controls. Test a new account, a partial install, a repeat install and an ordinary app card. Open the Shell URL directly and check that it waits for review. Test at desktop and mobile widths.
+
+The [product layout proposal](SUITE-BOUNDARIES.md) covers MiPropti, HRbock and RoboVous.

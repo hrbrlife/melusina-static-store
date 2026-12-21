@@ -109,3 +109,23 @@ test("incomplete or private membership never leaks through the suite projection"
     }
   }
 });
+
+import { APP_PURPOSE, matchesAppTerms, searchTerms } from "./bureau-suite.mjs";
+
+test("search combines suite, app and task words without changing membership", () => {
+  const groups = Object.fromEntries(SUITES.map(s => [s.id, Object.values(s.apps)]));
+  const search = (text, id, fields = "", allowed = groups) =>
+    matchesAppTerms(searchTerms(text), id, allowed, term => fields.includes(term));
+  const ids = SUITES.flatMap(s => Object.values(s.apps));
+  assert.equal(ids.length, 15);
+  assert(ids.every(id => APP_PURPOSE[id]));
+  assert.deepEqual(ids.filter(id => search(" office ", id)), groups.bureau);
+  assert(search("MiPropti   Operator Desk", groups.mipropti[1], "operator desk"));
+  assert(search("register HRBOCK", groups.hrbock[0], "register"));
+  assert(search("HRbock job assignments", groups.hrbock[1]));
+  assert(search("CALENDAR", groups.robofolio[1]));
+  assert(search("bookings calendar", ROBOVOUS));
+  assert(!search("robofolio", ROBOVOUS));
+  assert(!search("payroll", groups.bureau[1]));
+  assert(!search("hrbock job", groups.hrbock[1], "", {}));
+});

@@ -1,3 +1,4 @@
+import { projectNavigation } from "./project-market-navigation.mjs";
 // The Alpha development frontend has its own policy, shell origin, and
 // individual-install path. Project only the suite UI onto a disposable copy.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -31,20 +32,34 @@ let updated = original
     "            setSuiteIds(suiteMembership(j.suites, projected));")
   .replaceAll("bureauIds, robofolioIds", "suiteIds");
 for (const statement of ["setSuiteIds(suiteMembership(j.suites, projected));",
-  "matchesSuite(q, a.appId, suiteIds)", "groupSuites(filtered, suiteIds)"]) {
+  "groupSuites(filtered, suiteIds)"]) {
   assert.ok(updated.includes(statement) && canonical.includes(statement), statement);
 }
 assert.doesNotMatch(updated, /bureauIds|robofolioIds/);
 const imports = 'import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";';
 if (!updated.includes(imports)) updated = imports + "\n" + updated;
-for (const [begin, end] of [["const runtimeContractInfo = (app) => {", "\n};"],
-  [".bureau-suite{grid-column:", ".bureau-suite header img{"],
-  ["function AppSuite(", "function AppCard("]]) {
+const suiteImport = canonical.match(/^import .* from "\.\/bureau-suite\.mjs";$/m)?.[0];
+assert.ok(suiteImport);
+updated = updated.replace(/^import .* from "\.\/bureau-suite\.mjs";$/m, suiteImport);
+
+function projectBlock(begin, end, initial = begin) {
   const a = canonical.indexOf(begin), b = canonical.indexOf(end, a);
-  const c = updated.indexOf(begin), d = updated.indexOf(end, c);
-  assert(a >= 0 && b > a && c >= 0 && d > c);
+  const c = updated.indexOf(updated.includes(begin) ? begin : initial);
+  const d = updated.indexOf(end, c);
+  assert(a >= 0 && b > a && c >= 0 && d > c, begin);
   updated = updated.slice(0, c) + canonical.slice(a, b) + updated.slice(d);
 }
+projectBlock("const runtimeContractInfo = (app) => {", "\n};");
+projectBlock(".suite-shortcuts{display:grid;", ".bureau-suite header img{", ".bureau-suite{grid-column:");
+projectBlock("function AppSuite(", "function AppCard(");
+projectBlock("  const families = useMemo(", "  const selectedApp =", "  const categories = useMemo(");
+projectBlock("      {/* categories */}", "      {/* grid */}");
+projectBlock("          <span id=\"catalog-summary\"", '        {catalogState === "loading" ? (',
+  '          <span style={{\n            fontSize: 11, color: T.textDim,\n            fontFamily: "\'JetBrains Mono\', monospace",\n            letterSpacing: ".06em",');
+projectBlock('            <input type="search" aria-label="Search apps"', '              style={{');
+updated = updated.replace('{DEVELOPMENT_EDITION && (\n          <section className="appstall-entry"',
+    '{DEVELOPMENT_EDITION && category === "All" && !query.trim() && (\n          <section className="appstall-entry"');
+updated = projectNavigation(canonical, updated, src, dest, flag);
 const moduleText = read(resolve(src, "suite-install.mjs"));
 const modulePath = resolve(dest, "suite-install.mjs");
 if (flag === "--write") {

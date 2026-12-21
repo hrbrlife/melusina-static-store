@@ -35,6 +35,46 @@ export const SUITES = Object.freeze([
 
 export const ROBOVOUS = "yrj9mjcakaz4rmadm6w4dcyqekdtfqdvhxxjensxh03crp96cg6h";
 
+// Keep these labels identical in discovery and the installed-app search.
+// They never determine membership, package eligibility or launch commands.
+export const APP_PURPOSE = Object.freeze({
+  [BUREAU.doc]: "Write and edit documents",
+  [BUREAU.sheets]: "Build spreadsheets and track budgets",
+  [BUREAU.diagram]: "Draw flowcharts and diagrams",
+  [BUREAU.paint]: "Edit images and paint on a canvas",
+  [ROBOFOLIO.contacts]: "Organize contacts and address books",
+  [ROBOFOLIO.cal]: "Schedule events and manage calendars",
+  [ROBOFOLIO.secrets]: "Keep passwords in a private vault",
+  [MIPROPTI.building]: "Shared property, inspections and repairs",
+  [MIPROPTI.desk]: "Manage work across properties",
+  [MIPROPTI.mandate]: "Owner agreements, leases and rent",
+  [HRBOCK.register]: "Staff records, contracts and leave",
+  [HRBOCK.deploy]: "Staffing and job assignments",
+  [HRBOCK.payroll]: "Pay runs, approvals and payslips",
+  [HRBOCK.safety]: "Site risks and incidents",
+  [HRBOCK.academy]: "Courses and qualifications",
+  [ROBOVOUS]: "Booking calendar for appointments, teams and group classes",
+});
+
+const keywords = new Map([
+  [BUREAU.doc, "word processor"], [BUREAU.paint, "photo editor"],
+  [ROBOFOLIO.cal, "agenda"], [ROBOVOUS, "bookings scheduling"],
+  [MIPROPTI.desk, "property management"], [MIPROPTI.mandate, "rental management"],
+]);
+
+export function searchTerms(value) {
+  return value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+export function matchesAppTerms(terms, appId, groups, matchesField) {
+  if (!terms.length) return true;
+  const family = SUITES.find(s => groups[s.id]?.includes(appId));
+  const purpose = family || appId === ROBOVOUS ? APP_PURPOSE[appId] : "";
+  const termsText = [family?.name, family?.id === "bureau" ? "office" : "",
+    purpose, purpose && keywords.get(appId)].filter(Boolean).join(" ").toLowerCase();
+  return terms.every(term => termsText.includes(term) || matchesField(term));
+}
+
 export function matchesSuite(needle, appId, groups) {
   return SUITES.some(({ id, name }) =>
     groups[id]?.includes(appId) && name.toLowerCase().includes(needle));

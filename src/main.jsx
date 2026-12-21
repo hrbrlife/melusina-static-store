@@ -8,7 +8,8 @@ import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";
  */
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { createRoot } from "react-dom/client";
-import { MIPROPTI, HRBOCK, suiteMembership, groupSuites, matchesSuite } from "./bureau-suite.mjs";
+import { readMarketPage, visitMarketApp, leaveMarketApp } from "./market-navigation.mjs";
+import { SUITES, APP_PURPOSE, suiteMembership, groupSuites, matchesAppTerms, searchTerms } from "./bureau-suite.mjs";
 import { displayCategories } from "./display-categories.js";
 import { format, formatDistanceToNow } from "date-fns";
 
@@ -143,7 +144,7 @@ function GetMelusinaModal({ onClose }) {
               fontFamily: "'Orbitron', sans-serif",
               textShadow: `0 0 12px ${T.accentGlow}`,
             }}>Get Melusina</div>
-            <button onClick={onClose} style={{
+            <button type="button" aria-label="Close" onClick={onClose} style={{
               background: 'none', border: 'none', color: T.textDim, fontSize: 22,
               cursor: 'pointer', padding: 4, lineHeight: 1,
             }}>×</button>
@@ -233,9 +234,16 @@ function GetMelusinaModal({ onClose }) {
 
 function InstallModal({ app, onClose }) {
   const target = alphaInstallUrl(app);
+  const dialog = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
   return (
-    <div style={{
-      position: 'fixed', inset: 0, zIndex: 9998,
+    <dialog ref={dialog} aria-label={"Install " + app.name} onCancel={onClose} style={{
+      position: 'fixed', inset: 0, zIndex: 9998, border: 0, color: "inherit",
+      width: "100%", height: "100%", maxWidth: "none", maxHeight: "none",
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       background: 'rgba(8,6,20,0.85)',
       backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
@@ -266,7 +274,7 @@ function InstallModal({ app, onClose }) {
                 fontSize: 11, color: T.textDim, fontFamily: "'JetBrains Mono', monospace",
               }}>Confirm installation on {new URL(ALPHA_SHELL).host}</div>
             </div>
-            <button onClick={onClose} style={{
+            <button type="button" aria-label="Close" onClick={onClose} style={{
               background: 'none', border: 'none', color: T.textDim, fontSize: 22,
               cursor: 'pointer', padding: 4, lineHeight: 1,
             }}>×</button>
@@ -292,7 +300,7 @@ function InstallModal({ app, onClose }) {
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -391,6 +399,26 @@ body::after{
 .cat-scroll{scrollbar-width:none}
 .cat-scroll button{min-height:40px}
 .card-slideshow-icon img{max-height:88%;width:auto!important;aspect-ratio:1}
+.suite-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 0}
+.suite-shortcuts button{display:flex;align-items:center;gap:12px;min-height:64px;text-align:left;background:${T.bgAlt};border:1px solid ${T.cyan}38;padding:10px 14px;border-radius:10px;color:${T.text};cursor:pointer;font:600 15px/1.35 Inter,sans-serif}
+.suite-shortcuts img{width:42px;height:42px;flex:none;border-radius:10px}
+.suite-shortcuts small{display:block;color:${T.textSec};font-size:13px;font-weight:400;margin-top:3px}
+.suite-shortcuts button:hover,.suite-shortcuts button:focus-visible{background:${T.cyan}12;border-color:${T.cyan}}
+.suite-shortcuts button:focus-visible,.catalog-reset:focus-visible{outline:2px solid ${T.cyan};outline-offset:2px}
+.catalog-reset{color:${T.cyan};background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;font:600 14px Inter,sans-serif}
+.cat-scroll button{min-height:44px}
+.cat-scroll{flex-wrap:wrap}
+.category-select{display:none}
+@media(max-width:900px){
+  .cat-scroll{flex-wrap:nowrap}
+  .cat-scroll button.catalog-extra-filter{display:none}
+  .cat-scroll button.catalog-primary-filter{padding-inline:12px!important}
+  .category-select{display:block;flex:1;min-width:0;max-width:260px;height:44px;padding:0 6px;border-radius:${T.radiusSm}px;border:1px solid ${T.purple}44;background:${T.bgAlt};color:${T.text};font:500 13px system-ui}
+  .category-select:focus-visible{outline:2px solid ${T.cyan};outline-offset:-2px}
+}
+@media(max-width:900px){.suite-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+@media(max-width:520px){.suite-shortcuts button{gap:7px;padding:8px;min-height:58px;font-size:13px}.suite-shortcuts img{width:32px;height:32px;border-radius:7px}.suite-shortcuts small{font-size:12px}}
+@media(max-width:365px){.suite-shortcuts button{font-size:12px;padding:6px;gap:6px}.suite-shortcuts img{width:25px;height:25px}}
 .bureau-suite{grid-column:1/-1;background:linear-gradient(112deg,${T.cyan}0a,${T.purple}13),${T.bgAlt};border:1px solid ${T.cyan}50;border-radius:12px;padding:clamp(12px,2vw,22px);min-width:0}
 .bureau-suite{container-type:inline-size}
 .bureau-suite .bureau-editors.five{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -647,16 +675,6 @@ function CardSlideshow({ app, shots }) {
 
 function AppSuite({ suite, onSelect, onInstall }) {
   const { appTitle, suiteIcon, members } = suite;
-  const purpose = {
-    [MIPROPTI.building]: "Shared property, inspections and repairs",
-    [MIPROPTI.desk]: "Manage work across properties",
-    [MIPROPTI.mandate]: "Owner agreements, leases and rent",
-    [HRBOCK.register]: "Staff records, contracts and leave",
-    [HRBOCK.deploy]: "Staffing and job assignments",
-    [HRBOCK.payroll]: "Pay runs, approvals and payslips",
-    [HRBOCK.safety]: "Site risks and incidents",
-    [HRBOCK.academy]: "Courses and qualifications",
-  };
   const selection = suiteSelection(suite, canStoreInstall, import.meta.env?.VITE_DEVELOPMENT_PROFILE);
   return (
     <section className="bureau-suite" aria-label={appTitle}>
@@ -685,14 +703,14 @@ function AppSuite({ suite, onSelect, onInstall }) {
           const runtime = runtimeContractInfo(app);
           return (
             <article key={app.appId}>
-              <button type="button" className="bureau-details" onClick={() => onSelect(app.appId)}>
+              <button type="button" className="bureau-details" data-app-open={app.appId} onClick={() => onSelect(app.appId)}>
                 <AppIcon app={app} size={88} />
                 <span>
                   <strong>{app.name}</strong>
                   <small>v{app.marketingVersion || app.version}</small>
                 </span>
               </button>
-              {purpose[app.appId] && <span className="bureau-purpose">{purpose[app.appId]}</span>}
+              {APP_PURPOSE[app.appId] && <span className="bureau-purpose">{APP_PURPOSE[app.appId]}</span>}
               <footer>
                 <span title={runtime.detail} style={{ color: runtime.color }}>{runtime.label}</span>
                 {canStoreInstall(app) ?
@@ -718,9 +736,9 @@ function AppCard({ app, onSelect, onInstall }) {
   const installPolicy = installationPresentation(app);
 
   return (
-    <div role="button" tabIndex={0}
-      onClick={() => onSelect(app.appId)}
-      onKeyDown={(e) => e.key === "Enter" && onSelect(app.appId)}
+    <article onClick={e => {
+      if (!e.target.closest("button, a")) onSelect(app.appId);
+    }}
       onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
       style={{
         position: "relative",
@@ -766,7 +784,14 @@ function AppCard({ app, onSelect, onInstall }) {
             overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
             transition: "color .3s, text-shadow .3s",
             letterSpacing: ".02em",
-          }}>{app.name}</h3>
+          }}>
+            <button type="button" data-app-open={app.appId} onClick={() => onSelect(app.appId)}
+                style={{ background: "none", border: 0, cursor: "pointer", color: "inherit",
+                  font: "inherit", textShadow: "inherit", letterSpacing: "inherit", textAlign: "left",
+                  width: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {app.name}
+            </button>
+          </h3>
           {/* Version + updated ago */}
           <div style={{
             fontSize: 11, color: T.textDim, marginTop: 3,
@@ -798,8 +823,9 @@ function AppCard({ app, onSelect, onInstall }) {
               <Badge key={`conn-${i}`} neon={b.color === 'yellow' ? T.yellow : T.magenta}>{b.icon} {b.short}</Badge>
             ))}
           </div>
-          {storeInstall ? <button
-              onClick={(e) => { e.stopPropagation(); onInstall(app); }}
+          {storeInstall ? <button type="button"
+              aria-label={storeInstallLabel(app) + " " + app.name}
+              onClick={() => onInstall(app)}
               style={{
                 display: "inline-flex", alignItems: "center", gap: 5,
                 padding: "10px 18px", minHeight: 44,
@@ -835,7 +861,7 @@ function AppCard({ app, onSelect, onInstall }) {
           )}
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -1275,11 +1301,22 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
   const [openFaq, setOpenFaq] = useState(() => new Set(featuredFaqSet));
   const [devSubTab, setDevSubTab] = useState(initialDevSubTab || 'suggestions');
 
-  useEffect(() => {
-    const h = (e) => e.key === "Escape" && onClose();
+  const backButton = React.useRef(null);
+  React.useLayoutEffect(() => {
     window.scrollTo(0, 0);
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
+    backButton.current?.focus({ preventScroll: true });
+    const title = document.title;
+    document.title = app.name + " · " + title;
+    return () => { document.title = title; };
+  }, [app.appId, app.name]);
+
+  useEffect(() => {
+    const closeDetail = event => {
+      if (event.key === "Escape" && !event.defaultPrevented &&
+          !document.querySelector('dialog[open], [role="dialog"]')) onClose();
+    };
+    window.addEventListener("keydown", closeDetail);
+    return () => window.removeEventListener("keydown", closeDetail);
   }, [onClose]);
 
   useEffect(() => { setTab(initialTab || 'overview'); setOpenFaq(new Set(featuredFaqSet)); setDevSubTab(initialDevSubTab || 'suggestions'); }, [app.appId, featuredFaqSet, initialTab, initialDevSubTab]);
@@ -1317,7 +1354,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
   const renderBtnStyle = (base, hover) => ({
     style: {
       display: "inline-flex", alignItems: "center", gap: 6,
-      padding: "8px 18px", borderRadius: 3,
+      padding: "8px 18px", minHeight: 44, flexShrink: 0, borderRadius: 3,
       border: `1px solid ${base}33`, background: base + "08",
       color: base, fontSize: 12, fontWeight: 600,
       cursor: "pointer", transition: "all .2s",
@@ -1895,7 +1932,8 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
           maxWidth: 1200, margin: "0 auto", padding: "12px 20px",
           display: "flex", alignItems: "center", gap: 14,
         }}>
-          <button onClick={onClose} {...renderBtnStyle(T.cyan)}>← BACK</button>
+          <button ref={backButton} type="button" aria-label="Back to apps" onClick={onClose}
+              {...renderBtnStyle(T.cyan)}>← BACK</button>
           <span style={{
             fontSize: 14, fontWeight: 700, color: T.text,
             fontFamily: "'Orbitron', sans-serif",
@@ -2193,65 +2231,85 @@ function App() {
 
 
 
-  /* ─── ?app=<appId> deep-link: open detail page on mount ─── */
-  useEffect(() => {
-    if (publicApps.length === 0) return;
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const appParam = params.get('app');
-      if (!appParam) return;
-      const match = publicApps.find((a) => a.appId === appParam);
-      if (match) {
-        setSelectedId(match.appId);
-      } else {
-        setAppNotFound(appParam);
-        const url = new URL(window.location);
-        url.searchParams.delete('app');
-        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+  // Read deep links only after the served public catalog is available.
+  const restoreList = React.useRef(null);
+  React.useLayoutEffect(() => {
+    if (catalogState !== "ready") return;
+    const applyLocation = () => {
+      const { id, missing, list } = readMarketPage(window, publicApps);
+      if (list) {
+        setQuery(list.query);
+        setCategory(list.category);
+        restoreList.current = list;
       }
-    } catch { /* in-app browsers may restrict URL APIs — fail silently */ }
-  }, [publicApps]);
+      setAppNotFound(missing || null);
+      setInstallModalApp(null);
+      setSelectedId(id);
+    };
+    applyLocation();
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    window.addEventListener("popstate", applyLocation);
+    return () => {
+      window.removeEventListener("popstate", applyLocation);
+      window.history.scrollRestoration = previous;
+    };
+  }, [catalogState, publicApps]);
 
-  /* Sync ?app= to URL whenever selection changes (bookmarkable detail pages). */
-  useEffect(() => {
-    try {
-      const url = new URL(window.location);
-      if (selectedId) url.searchParams.set('app', selectedId);
-      else url.searchParams.delete('app');
-      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
-    } catch { /* fail silently in restricted browsers */ }
-  }, [selectedId]);
+  React.useLayoutEffect(() => {
+    if (selectedId || !restoreList.current) return;
+    const { id, y } = restoreList.current;
+    restoreList.current = null;
+    const source = Array.from(document.querySelectorAll("[data-app-open]"))
+      .find(button => button.dataset.appOpen === id);
+    window.scrollTo(0, y);
+    const target = source || document.querySelector('input[type="search"]');
+    target?.focus({ preventScroll: true });
+  }, [selectedId, query, category]);
 
   const onInstall = useCallback((app) => {
     if (canStoreInstall(app)) setInstallModalApp(app);
   }, []);
 
+  const families = useMemo(() => SUITES.filter(s => suiteIds[s.id]?.every(id =>
+    publicApps.some(app => app.appId === id && !app.dev))), [suiteIds, publicApps]);
   const categories = useMemo(() => {
     const s = new Set();
-    publicApps.forEach((a) => a.categories.forEach((c) => s.add(c)));
-    return ["All", ...Array.from(s).sort()];
-  }, [publicApps]);
+    publicApps.forEach(a => a.categories.forEach(c => s.add(c)));
+    return ["All", ...(families.length ? ["Suites"] : []),
+      ...Array.from(s).filter(c => c !== "All" && c !== "Suites").sort()];
+  }, [publicApps, families]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return publicApps.filter((a) => {
-      const catOk = category === "All" || a.categories.some((c) => c.toLowerCase() === category.toLowerCase());
-      const qOk = !q || matchesSuite(q, a.appId, suiteIds) ||
-        [a.name, a.shortDescription, a.summary, a.upstreamAuthor, a.author?.name]
-        .filter(Boolean).some((f) => f.toLowerCase().includes(q));
-      return catOk && qOk;
+    const terms = searchTerms(query);
+    return publicApps.filter(a => {
+      if (category === "Suites") {
+        if (!families.some(s => suiteIds[s.id].includes(a.appId))) return false;
+      } else if (category !== "All" && !a.categories.some(c => c.toLowerCase() === category.toLowerCase())) {
+        return false;
+      }
+      const fields = [a.name, a.shortDescription, a.summary, a.upstreamAuthor, a.author?.name,
+        ...a.categories].filter(Boolean).join(" ").toLowerCase();
+      return matchesAppTerms(terms, a.dev ? null : a.appId, suiteIds, term => fields.includes(term));
     });
-  }, [publicApps, query, category, suiteIds]);
+  }, [publicApps, query, category, suiteIds, families]);
 
   const selectedApp = useMemo(() => publicApps.find((a) => a.appId === selectedId), [publicApps, selectedId]);
   const [detailInitTab, setDetailInitTab] = useState(null);
   const [detailInitSubTab, setDetailInitSubTab] = useState(null);
   const onSelect = useCallback((id, initTab, initSubTab) => {
+    visitMarketApp(window, id, query, category);
     setDetailInitTab(initTab || null);
     setDetailInitSubTab(initSubTab || null);
     setSelectedId(id);
-  }, []);
-  const onClose = useCallback(() => { setSelectedId(null); setDetailInitTab(null); setDetailInitSubTab(null); }, []);
+  }, [query, category]);
+  const onClose = useCallback(() => {
+    if (leaveMarketApp(window, selectedId)) return;
+    restoreList.current = { id: null, y: 0 };
+    setSelectedId(null);
+    setDetailInitTab(null);
+    setDetailInitSubTab(null);
+  }, [selectedId]);
   if (selectedApp) {
     return (
       <>
@@ -2326,8 +2384,11 @@ function App() {
               fontSize: 13, color: T.cyan + "66", pointerEvents: "none",
               fontFamily: "'JetBrains Mono', monospace",
             }}>⌕</span>
-            <input type="search" aria-label="Search apps" placeholder="Search apps" value={query}
-              onChange={(e) => setQuery(e.target.value)}
+            <input type="search" aria-label="Search apps" placeholder="Find apps or suites" value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                window.scrollTo(0, 0);
+              }}
               style={{
                 width: "100%", padding: "10px 14px 10px 34px",
                 background: "rgba(192,132,252,0.06)",
@@ -2357,7 +2418,8 @@ function App() {
           {categories.map((c) => {
             const active = category === c;
             return (
-              <button key={c} aria-pressed={active} onClick={() => setCategory(c)} style={{
+              <button key={c} aria-pressed={active} onClick={() => setCategory(c)}
+                className={c === "All" || c === "Suites" ? "catalog-primary-filter" : "catalog-extra-filter"} style={{
                 padding: "8px 20px", borderRadius: T.radiusSm,
                 border: `1px solid ${active ? T.cyan + "55" : T.purple + "18"}`,
                 background: active
@@ -2373,7 +2435,31 @@ function App() {
               }}>{c}</button>
             );
           })}
+          <select className="category-select" aria-label="Filter by category"
+            value={category === "All" || category === "Suites" ? "" : category}
+            onChange={(event) => setCategory(event.target.value)}>
+            <option value="" disabled>Category</option>
+            {categories.filter(c => c !== "All" && c !== "Suites").map(c =>
+              <option key={c} value={c}>{c}</option>
+            )}
+          </select>
         </div>
+        {families.length > 0 && !query.trim() && (category === "All" || category === "Suites") && (
+          <nav className="suite-shortcuts" aria-label="Browse app suites">
+            {families.map(family => (
+              <button type="button" key={family.id}
+                aria-label={`Browse ${family.name}, ${suiteIds[family.id].length} apps`}
+                onClick={() => {
+                  setQuery(family.name);
+                  setCategory("All");
+                  requestAnimationFrame(() => document.getElementById("catalog-summary")?.focus());
+                }}>
+                <img src={"/icons" + family.icon} alt="" width="42" height="42" />
+                <span>{family.name}<small>{suiteIds[family.id].length} apps</small></span>
+              </button>
+            ))}
+          </nav>
+        )}
       </div>
 
       {/* grid */}
@@ -2398,7 +2484,7 @@ function App() {
         <div style={{
           display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20
         }}>
-          <span style={{
+          <span id="catalog-summary" tabIndex={-1} role="status" style={{
             fontSize: 11, color: T.textDim,
             fontFamily: "'JetBrains Mono', monospace",
             letterSpacing: ".06em",
@@ -2415,6 +2501,12 @@ function App() {
               <span style={{ color: T.magenta + "aa" }}>catalog unavailable</span>
             )}
           </span>
+          {(query.trim() || category !== "All") && (
+            <button type="button" className="catalog-reset" onClick={() => {
+              setQuery(""); setCategory("All");
+              document.querySelector(".market-search input")?.focus();
+            }}>Clear filters</button>
+          )}
         </div>
 
         {catalogState === "loading" ? (

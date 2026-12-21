@@ -1,3 +1,4 @@
+import { Price } from "./price.jsx";
 import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";
 /*
  * static_store — the Melusina App Bazaar store SPA (Tier 3 public tool).
@@ -717,6 +718,7 @@ function AppSuite({ suite, onSelect, onInstall }) {
                   <small>v{app.marketingVersion || app.version}</small>
                 </span>
               </button>
+              <Price app={app} />
               {APP_PURPOSE[app.appId] && <span className="bureau-purpose">{APP_PURPOSE[app.appId]}</span>}
               <footer>
                 <span title={runtime.detail} style={{ color: runtime.color }}>{runtime.label}</span>
@@ -799,6 +801,7 @@ function AppCard({ app, onSelect, onInstall }) {
               {app.name}
             </button>
           </h3>
+          <Price app={app} />
           {/* Version + updated ago */}
           <div style={{
             fontSize: 11, color: T.textDim, marginTop: 3,
@@ -1971,6 +1974,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
           </div>
         </div>
 
+        <Price app={app} detail />
         {/* actions */}
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 24 }}>
           {storeInstall ? <button onClick={() => onInstall(app)} style={{

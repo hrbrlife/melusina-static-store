@@ -1,0 +1,60 @@
+{
+  "network": "synthetic",
+  "feeBps": 500,
+  "freeAllowance": "1",
+  "apps": [
+    {
+      "appId": "q4332kctv72tw70z8cgfk0adxve57p12fe34vfyhcftactv6w360",
+      "name": "Bureau Paint",
+      "scope": "app",
+      "free": 3,
+      "trial": 14,
+      "prices": {
+        "once": "25",
+        "year": "10"
+      }
+    },
+    {
+      "appId": "sexh707e9gpems03ae8c71wn02ummdahaxh40tsnd1snapfp8420",
+      "name": "Bureau Diagram",
+      "scope": "pearl",
+      "free": 3,
+      "trial": 14,
+      "prices": {
+        "once": "8",
+        "year": "3"
+      }
+    },
+    {
+      "appId": "v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh",
+      "name": "AiLagoon",
+      "scope": "lagoon",
+      "tiers": [
+        {
+          "tier": "Plus",
+          "allowance": "10",
+          "prices": {
+            "month": "9",
+            "year": "90"
+          }
+        },
+        {
+          "tier": "Pro",
+          "allowance": "35",
+          "prices": {
+            "month": "29",
+            "year": "290"
+          }
+        },
+        {
+          "tier": "Team",
+          "allowance": "100",
+          "prices": {
+            "month": "79",
+            "year": "790"
+          }
+        }
+      ]
+    }
+  ]
+}

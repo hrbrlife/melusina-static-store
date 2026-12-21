@@ -12,7 +12,13 @@ const suite = { appTitle: "Bureau Suite", members: members(BUREAU) };
 const allow = () => true;
 test("only complete, eligible selections from the pinned catalog get Install all", () => {
   const books = { appTitle: "Robofolio", members: members(ROBOFOLIO) };
-  assert.equal(suiteSelection(books, allow, profile).packages.length, 3);
+  assert.equal(suiteSelection(books, allow, profile).packages.length, 5);
+  assert.deepEqual(suiteSelection(books, allow, profile).packages, books.members.map(r => r.packageId));
+  for (const appId of [ROBOFOLIO.robovous, ROBOFOLIO.concept]) {
+    assert.equal(suiteSelection(books, row => row.appId !== appId, profile), null);
+    assert.equal(suiteSelection({ ...books, members: books.members.filter(row => row.appId !== appId) },
+      allow, profile), null);
+  }
   assert.equal(suiteSelection(suite, allow, profile).packages.length, 4);
   assert.equal(suiteSelection(suite, () => false, profile), null);
   assert.equal(suiteSelection(suite, allow), null);

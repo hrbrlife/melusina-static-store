@@ -10,6 +10,8 @@ export const ROBOFOLIO = Object.freeze({
   contacts: "trymnqgywrmc3pskv6160e7h2gjscm9kentjkeah6pnvyeqeq0kh",
   cal: "p0wjp099ry06x0shap6ts270x55tn24pa5pt5029qdyhpqkaztv0",
   secrets: "quckdm544ydg12dmx8jt7t6vgnmy2trtt8jnsjv3afxvcfas4hvh",
+  robovous: "yrj9mjcakaz4rmadm6w4dcyqekdtfqdvhxxjensxh03crp96cg6h",
+  concept: "3d7mcsfj1c5xtuyg3ycxfq1fxd26vcwupa4w5ua7t8ypcsupd6uh",
 });
 
 export const MIPROPTI = Object.freeze({
@@ -33,7 +35,7 @@ export const SUITES = Object.freeze([
   { id: "hrbock", name: "HRbock Suite", icon: "/hrbock.svg", apps: HRBOCK },
 ].map(Object.freeze));
 
-export const ROBOVOUS = "yrj9mjcakaz4rmadm6w4dcyqekdtfqdvhxxjensxh03crp96cg6h";
+export const ROBOVOUS = ROBOFOLIO.robovous;
 
 // Keep these labels identical in discovery and the installed-app search.
 // They never determine membership, package eligibility or launch commands.
@@ -45,6 +47,8 @@ export const APP_PURPOSE = Object.freeze({
   [ROBOFOLIO.contacts]: "Organize contacts and address books",
   [ROBOFOLIO.cal]: "Schedule events and manage calendars",
   [ROBOFOLIO.secrets]: "Keep passwords in a private vault",
+  [ROBOFOLIO.robovous]: "Book appointments and group classes",
+  [ROBOFOLIO.concept]: "Share notes, photos and ideas",
   [MIPROPTI.building]: "Shared property, inspections and repairs",
   [MIPROPTI.desk]: "Manage work across properties",
   [MIPROPTI.mandate]: "Owner agreements, leases and rent",
@@ -53,12 +57,12 @@ export const APP_PURPOSE = Object.freeze({
   [HRBOCK.payroll]: "Pay runs, approvals and payslips",
   [HRBOCK.safety]: "Site risks and incidents",
   [HRBOCK.academy]: "Courses and qualifications",
-  [ROBOVOUS]: "Booking calendar for appointments, teams and group classes",
 });
 
 const keywords = new Map([
   [BUREAU.doc, "word processor"], [BUREAU.paint, "photo editor"],
-  [ROBOFOLIO.cal, "agenda"], [ROBOVOUS, "bookings scheduling"],
+  [ROBOFOLIO.cal, "agenda"], [ROBOFOLIO.robovous, "bookings scheduling calendar teams"],
+  [ROBOFOLIO.concept, "notebook writing"],
   [MIPROPTI.desk, "property management"], [MIPROPTI.mandate, "rental management"],
 ]);
 
@@ -69,7 +73,7 @@ export function searchTerms(value) {
 export function matchesAppTerms(terms, appId, groups, matchesField) {
   if (!terms.length) return true;
   const family = SUITES.find(s => groups[s.id]?.includes(appId));
-  const purpose = family || appId === ROBOVOUS ? APP_PURPOSE[appId] : "";
+  const purpose = family ? APP_PURPOSE[appId] : "";
   const termsText = [family?.name, family?.id === "bureau" ? "office" : "",
     purpose, purpose && keywords.get(appId)].filter(Boolean).join(" ").toLowerCase();
   return terms.every(term => termsText.includes(term) || matchesField(term));

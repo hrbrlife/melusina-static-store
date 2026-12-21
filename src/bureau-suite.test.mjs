@@ -35,9 +35,9 @@ test("incomplete or ambiguous membership falls back to standalone apps", () => {
   assert.deepEqual(bureauMembers([suite], apps.slice(1)), []);
 });
 
-const trio = Object.entries(ROBOFOLIO).map(([id, appId]) => ({ id, appId, actionIndex: 0 }));
-const robo = { id: "robofolio", name: "Robofolio", members: trio };
-const rows = trio.map(({ appId }, i) => ({ appId, packageId: "native-" + i }));
+const roboMembers = Object.entries(ROBOFOLIO).map(([id, appId]) => ({ id, appId, actionIndex: 0 }));
+const robo = { id: "robofolio", name: "Robofolio", members: roboMembers };
+const rows = roboMembers.map(({ appId }, i) => ({ appId, packageId: "native-" + i }));
 const all = [...apps, other, ...rows];
 
 test("Robofolio and Bureau group independently after filtering and retain original pins", () => {
@@ -49,8 +49,8 @@ test("Robofolio and Bureau group independently after filtering and retain origin
   rows.forEach((row, i) => assert.equal(result[2].members[i], row));
   assert.equal(groupSuites([rows[0], { ...rows[2], dev: true }], { bureau: ids, robofolio: valid })[0], rows[0]);
   for (const bad of [[robo, robo], [{...robo, name: "Fake"}],
-    ...[trio[1], members[0], null, { ...trio[0], actionIndex: 2 }].map(first =>
-      [{ ...robo, members: [first, ...trio.slice(1)] }])]) {
+    ...[roboMembers[1], members[0], null, { ...roboMembers[0], actionIndex: 2 }].map(first =>
+      [{ ...robo, members: [first, ...roboMembers.slice(1)] }])]) {
     assert.deepEqual(robofolioMembers(bad, all), []);
   }
   assert.deepEqual(robofolioMembers([robo], all.slice(1, -1)), []);
@@ -70,16 +70,18 @@ const catalog = SUITES.map(({ id, name, apps: allowed }) => ({
   id, name,
   members: Object.entries(allowed).map(([id, appId]) => ({ id, appId, actionIndex: 0 })),
 }));
-const installed = [...catalog.flatMap(s => s.members.map(({ appId }) => ({ appId }))),
-  { appId: ROBOVOUS, name: "RoboVous" }];
+const installed = catalog.flatMap(s => s.members.map(({ appId }) => ({ appId })));
 const sets = suiteMembership(catalog, installed);
 
-test("four independent groups retain the selected launcher while RoboVous stays standalone", () => {
+test("four suites retain all seventeen launchers and group both RoboVous and Concept", () => {
   const view = groupSuites(installed, sets);
-  assert.deepEqual(view.map(r => r.appTitle || r.name),
-    ["Bureau Suite", "Robofolio", "MiPropti Suite", "HRbock Suite", "RoboVous"]);
-  assert.deepEqual(view.map(r => r.members?.length), [4, 3, 3, 5, undefined]);
-  assert.equal(view.at(-1), installed.at(-1));
+  assert.deepEqual(view.map(r => r.appTitle),
+    ["Bureau Suite", "Robofolio", "MiPropti Suite", "HRbock Suite"]);
+  assert.deepEqual(view.map(r => r.members.length), [4, 5, 3, 5]);
+  assert.deepEqual(view[1].members.map(m => m.appId), [
+    ROBOFOLIO.contacts, ROBOFOLIO.cal, ROBOFOLIO.secrets, ROBOVOUS, ROBOFOLIO.concept,
+  ]);
+  assert.equal(new Set(installed.map(r => r.appId)).size, 17);
   assert.deepEqual(view.flatMap(r => r.members || r), installed);
   for (const [family, members] of [["mipropti", MIPROPTI], ["hrbock", HRBOCK]]) {
     const keys = Object.values(members);
@@ -96,9 +98,9 @@ test("four independent groups retain the selected launcher while RoboVous stays 
 });
 
 test("incomplete or private membership never leaks through the suite projection", () => {
-  for (const family of catalog.slice(2)) {
+  for (const family of catalog) {
     const [first, ...others] = family.members;
-    for (const bad of [others, [first, first, ...others], [{ ...first, appId: ROBOVOUS }, ...others],
+    for (const bad of [others, [first, first, ...others], [{ ...first, appId: other.appId }, ...others],
       [{ ...first, actionIndex: 1 }, ...others]]) {
       assert.deepEqual(suiteMembership([{ ...family, members: bad }], installed), {});
     }
@@ -117,7 +119,7 @@ test("search combines suite, app and task words without changing membership", ()
   const search = (text, id, fields = "", allowed = groups) =>
     matchesAppTerms(searchTerms(text), id, allowed, term => fields.includes(term));
   const ids = SUITES.flatMap(s => Object.values(s.apps));
-  assert.equal(ids.length, 15);
+  assert.equal(ids.length, 17);
   assert(ids.every(id => APP_PURPOSE[id]));
   assert.deepEqual(ids.filter(id => search(" office ", id)), groups.bureau);
   assert(search("MiPropti   Operator Desk", groups.mipropti[1], "operator desk"));
@@ -125,7 +127,21 @@ test("search combines suite, app and task words without changing membership", ()
   assert(search("HRbock job assignments", groups.hrbock[1]));
   assert(search("CALENDAR", groups.robofolio[1]));
   assert(search("bookings calendar", ROBOVOUS));
-  assert(!search("robofolio", ROBOVOUS));
+  assert(search("robofolio bookings", ROBOVOUS));
+  assert(search("robofolio notebook", ROBOFOLIO.concept));
+  assert(!search("robofolio", ROBOVOUS, "", {}));
+  assert(!search("robofolio", ROBOFOLIO.concept, "", {}));
   assert(!search("payroll", groups.bureau[1]));
   assert(!search("hrbock job", groups.hrbock[1], "", {}));
+});
+
+test("booking and notes apps remain usable independently and share the Robofolio picker", () => {
+  const [bookings, notes] = [ROBOFOLIO.robovous, ROBOFOLIO.concept].map(appId =>
+    installed.find(row => row.appId === appId));
+  for (const app of [bookings, notes]) {
+    assert.equal(groupSuites([app], sets)[0], app);
+    const partial = installed.filter(row => row !== app);
+    assert.equal(suiteMembership(catalog, partial).robofolio, undefined);
+  }
+  assert.deepEqual(groupSuites([notes, bookings], sets)[0].members, [bookings, notes]);
 });

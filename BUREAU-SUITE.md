@@ -10,11 +10,11 @@ Run these commands from the Store checkout. The projection checks package IDs, h
 
 ```sh
 set -eu
-for product in bureau robofolio mipropti hrbock robovous
+for product in bureau robofolio mipropti hrbock
 do
   node scripts/project-bureau-suite.mjs "$STAGE" "$DEVELOPMENT_UI" --"$product" --write
 done
-for product in bureau robofolio mipropti hrbock robovous
+for product in bureau robofolio mipropti hrbock
 do
   node scripts/project-bureau-suite.mjs "$STAGE" "$DEVELOPMENT_UI" --"$product"
 done
@@ -24,7 +24,7 @@ node scripts/project-suite-install.mjs "$DEVELOPMENT_UI"
 BAZAAR_UI_TEST_DIR="$DEVELOPMENT_UI/dist" node --test src/*.test.mjs
 ```
 
-Publish the matching public index, Shell configuration, native artwork and frontend together. RoboVous supplies a standalone icon. Each of the four suites supplies a header and individual app icons. A single-app release should preserve the full suite membership.
+Publish the matching public index, Shell configuration, native artwork and frontend together. Each of the four suites supplies a header and individual app icons. A single-app release should preserve the full suite membership.
 
 ## Installation behavior
 
@@ -34,4 +34,4 @@ A signed-in user can install one app independently. On a partial failure the use
 
 ## Verify the first launch
 
-Start with a blank account. Confirm that Bureau Suite offers four apps, Robofolio three, MiPropti three and HRbock five. Check that selecting a single app shows its own details. Open New Pearl and verify that the launch choices match the signed members, one per app. Confirm that RoboVous opens one booking calendar creation screen.
+Start with a blank account. Confirm that Bureau Suite offers four apps, Robofolio five, MiPropti three and HRbock five. Check that selecting a single app shows its own details. Open New Pearl and verify that the launch choices match the signed members, one per app. Confirm that Robofolio contains Contacts, Cal, Secrets, RoboVous and Concept. Open RoboVous to create a booking calendar and Concept to create a notebook.

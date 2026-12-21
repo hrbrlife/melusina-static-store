@@ -7,17 +7,16 @@ import { createHash } from "node:crypto";
 import { createReadStream, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SUITES, ROBOVOUS, suiteMembership } from "../src/bureau-suite.mjs";
+import { SUITES, suiteMembership } from "../src/bureau-suite.mjs";
 
 const [stage, ui, ...flags] = process.argv.slice(2);
 const flag = flags.includes("--write");
 const choices = flags.filter(option => option !== "--write");
 const selected = choices[0] || "--bureau";
 const definition = SUITES.find(entry => selected === "--" + entry.id);
-const standalone = selected === "--robovous";
-if (!stage || !ui || choices.length > 1 || (!definition && !standalone)) {
+if (!stage || !ui || choices.length > 1 || !definition) {
   throw new Error("Usage: node scripts/project-bureau-suite.mjs STAGE DEVELOPMENT_UI " +
-    "[--bureau|--robofolio|--mipropti|--hrbock|--robovous] [--write]");
+    "[--bureau|--robofolio|--mipropti|--hrbock] [--write]");
 }
 const configPath = join(stage, "config.json");
 const catalogPath = join(stage, "apps/index.json");
@@ -25,7 +24,7 @@ const mapPath = join(ui, "src/app-icon-map.js");
 const json = path => JSON.parse(readFileSync(path, "utf8"));
 const config = json(configPath), catalog = json(catalogPath);
 const extractor = fileURLToPath(new URL("./audit-spk-icon.cjs", import.meta.url));
-const family = standalone ? { robovous: ROBOVOUS } : definition.apps;
+const family = definition.apps;
 let iconMap = readFileSync(mapPath, "utf8");
 assert.equal(config.profile, "melusina-remote-development-v1");
 assert.ok(iconMap.startsWith("// Generated from the verified low-security native package manifests."),
@@ -33,14 +32,12 @@ assert.ok(iconMap.startsWith("// Generated from the verified low-security native
 
 const members = Object.entries(family).map(([id, appId]) => ({ id, appId, actionIndex: 0 }));
 for (const doc of [config, catalog]) {
-  if (standalone) {
-    assert.ok(!doc.suites?.some(s => s.members?.some(m => m.appId === ROBOVOUS)),
-      "RoboVous must remain independently installable");
-    continue;
-  }
   const { id, name } = definition;
-  const others = (doc.suites || []).filter(entry => entry.id !== id);
-  if (flag) doc.suites = [...others, { id, name, members }];
+  if (flag) {
+    const suites = doc.suites ??= [];
+    const index = suites.findIndex(suite => suite.id === id);
+    suites[index < 0 ? suites.length : index] = { id, name, members };
+  }
   assert.deepEqual(suiteMembership(doc.suites, doc.apps)[id], Object.values(family));
 }
 
@@ -72,7 +69,8 @@ for (const { id, appId } of members) {
     assert.equal(verified.match(/"title"\s*:\s*\{\s*"defaultText"\s*:\s*"([^"]+)"/)?.[1], row.name);
   }
   if (selected === "--robofolio") {
-    const title = "Robofolio " + id[0].toUpperCase() + id.slice(1);
+    const title = { contacts: "Robofolio Contacts", cal: "Robofolio Cal",
+      secrets: "Robofolio Secrets", robovous: "RoboVous", concept: "Concept" }[id];
     assert.equal(card.name, title);
     assert.equal(row.name, title);
   }
@@ -98,14 +96,12 @@ for (const { id, appId } of members) {
   console.log(id, row.version, row.packageId);
 }
 assert.equal(hashes.size, members.length, "Each member needs a distinct icon");
-if (definition) {
-  const logo = readFileSync(new URL("../public/icons" + definition.icon, import.meta.url));
-  pngs.set(join(ui, "public/icons", definition.icon), logo);
-}
+const logo = readFileSync(new URL("../public/icons" + definition.icon, import.meta.url));
+pngs.set(join(ui, "public/icons", definition.icon), logo);
 if (flag) {
   for (const [file, bytes] of pngs) writeFileSync(file, bytes);
   writeFileSync(mapPath, iconMap);
-  if (!standalone) for (const [file, doc] of [[configPath, config], [catalogPath, catalog]]) {
+  for (const [file, doc] of [[configPath, config], [catalogPath, catalog]]) {
     writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
   }
 } else {

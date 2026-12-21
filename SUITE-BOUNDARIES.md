@@ -30,14 +30,28 @@ Create a Pearl for each function the employer needs. A dispatch provider can ins
 
 Separate access by responsibility. A training coordinator can work in Academy without receiving a personnel file. Record verified qualifications in Register. For a staffing decision, share eligibility for the specific job and site. Keep pay and incident details private.
 
-## RoboVous
+## Robofolio
 
-Install **RoboVous** individually and create a booking calendar. Set up a service, your hours and the time zone. Configure team members, locations and group capacity in the same Pearl. A practitioner can run appointments and classes without maintaining two schedules.
+Choose **Install all 5 apps** for Contacts, Cal, Secrets, RoboVous and Concept. You can also install any one app from its card.
+
+| Choose | What you can do |
+| --- | --- |
+| Robofolio Contacts | Manage an address book and look up people |
+| Robofolio Cal | Schedule events and share calendar availability |
+| Robofolio Secrets | Keep credentials in a private vault |
+| RoboVous | Offer appointments, team bookings and classes |
+| Concept | Write notes, collect photos and share selected content |
+
+Each app has its own Pearl and permissions. A booking calendar can request availability from Cal without gaining access to notes in Concept or credentials in Secrets.
+
+### RoboVous
+
+Open **RoboVous** to create a booking calendar. Set up a service, your hours and the time zone. Configure team members, locations and group capacity in the same Pearl. A practitioner can run appointments and classes without maintaining two schedules.
 
 Use one calendar for people, rooms or equipment that can block each other. Include setup, cleanup and travel between locations. Create a separate Pearl for an independently run business with its own capacity.
 
 Optional connections have their own permissions. Cal can supply busy times and Contacts can supply names. Saving an event or contact requires separate approval. Jinn can list services, look up times and provide a booking link. The customer confirms the booking in RoboVous.
 
-## Bureau Suite and Robofolio
+## Bureau Suite
 
-Bureau Suite includes Doc, Sheets, Diagram and Paint. Robofolio includes Contacts, Cal and Secrets. Use **New Pearl** to expand a suite, choose an app or star a favorite. A single visible app appears directly in the picker.
+Bureau Suite includes Doc, Sheets, Diagram and Paint. Use **New Pearl** to expand a suite, choose an app or star a favorite. A single visible app appears directly in the picker.

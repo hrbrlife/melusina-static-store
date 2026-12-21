@@ -16,3 +16,18 @@ export function alphaInstallUrl(app) {
   destination.searchParams.set("url", pkg);
   return destination.href;
 }
+
+// The isolated development catalog serves packages on Store. Keep the
+// governed install policy and its canonical Bazaar URL unchanged.
+export function developmentInstallUrl(app, profile, origin) {
+  if (profile !== "melusina-remote-development-v1" ||
+      ![ALPHA_STORE, "https://store.alpha.pbay.lu"].includes(origin) ||
+      !isVisibleInPublicBazaar(app) || !canStoreInstall(app)) return null;
+  const id = app.packageId;
+  if (typeof id !== "string" || !/^[0-9a-f]{32}$/.test(id)) return null;
+  const target = "https://store.alpha.pbay.lu/packages/" + id;
+  if (app.packageUrl !== target) return null;
+  const url = new URL("/install/" + id, ALPHA_SHELL);
+  url.searchParams.set("url", target);
+  return url.href;
+}

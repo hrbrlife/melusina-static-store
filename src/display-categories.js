@@ -5,6 +5,7 @@ const names = new Map([
   ["developertools", "Developer Tools"],
   ["office", "Office"],
   ["productivity", "Productivity"],
+  ["social", "Social"],
 ]);
 
 export function displayCategories(values) {

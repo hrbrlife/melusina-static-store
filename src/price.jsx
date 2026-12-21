@@ -1,55 +1,129 @@
-import { priceSummary } from "./price-summary.mjs";
-import React, { useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { previewPrice, priceSummary, validateBook } from "./price-summary.mjs";
+import { ALPHA_SHELL } from "./alpha-install.js";
 
-let published;
-function load() {
-  if (!published) published = fetch("/assets/alpha-mlsna.json", { cache: "no-store" }).then(async r => {
-    if (!r.ok) return null;
-    const plan = await r.json();
-    if (plan.schema !== "alpha-mlsna-1" || plan.network !== "synthetic" || !Array.isArray(plan.offers)) return null;
-    return plan;
-  }).catch(() => null);
-  return published;
+export const alphaStore = ["https://bazaar.alpha.pbay.lu", "https://store.alpha.pbay.lu"].includes(location.origin);
+const Prices = createContext(null);
+const billing = ALPHA_SHELL + "/account";
+const units = n => (n / 1000).toLocaleString(undefined, { maximumFractionDigits: 3 });
+
+export function PriceBook({ children }) {
+  const [book, setBook] = useState(null);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    if (!alphaStore) return;
+    let active = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 9000);
+    (async () => {
+      try {
+        const response = await fetch("/assets/alpha-mlsna.json", {
+          signal: controller.signal, cache: "no-store", credentials: "omit", redirect: "error",
+        });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (!await validateBook(data)) throw new Error();
+        if (active) setBook(data);
+      } catch {
+        if (active) setBook(false);
+      } finally { clearTimeout(timeout); }
+    })();
+    return () => { active = false; controller.abort(); clearTimeout(timeout); };
+  }, [attempt]);
+  useEffect(() => {
+    if (!alphaStore) return;
+    const update = () => { if (!document.hidden) retry(i => i + 1); };
+    const timer = setInterval(update, 60000);
+    document.addEventListener("visibilitychange", update);
+    window.addEventListener("online", update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+      window.removeEventListener("online", update);
+    };
+  }, []);
+  return <Prices.Provider value={{ book, refresh: () => { setBook(null); retry(i => i + 1); } }}>
+    {children}
+  </Prices.Provider>;
 }
 
-export function Price({ app, detail = false }) {
-  const [book, setBook] = useState(null);
-  useEffect(() => {
-    if (!["bazaar.alpha.pbay.lu", "store.alpha.pbay.lu"].includes(location.hostname)) return;
-    let active = true;
-    load().then(b => { if (active) setBook(b); });
-    return () => { active = false; };
-  }, []);
-  const rows = book?.offers.filter(o => o.appId === app.appId);
-  if (!book) return null;
-  if (!rows?.length) return detail ?
-    <p style={{ color: "#b1d6e0", fontSize: 14 }}>No per-Pearl charge on Alpha.</p> : null;
-  const { title, terms, plans, lagoon } = priceSummary(rows, book.feeBps);
-  if (!detail) return <div data-price-for={app.appId}
-      style={{ fontSize: 13, lineHeight: 1.5, color: "#8de9ef", margin: "4px 0 8px", paddingInline: 10 }}>
-    {terms && <div style={{ color: "#bad5df" }}>{terms}</div>}
-    {!lagoon && <div><strong>{title}</strong> · {plans[0].base}</div>}
+export function BillingLink() {
+  return alphaStore && <a className="billing-link" href={billing + "#services"} rel="noopener noreferrer"
+      target="_blank">Balance &amp; billing ↗</a>;
+}
+
+function PriceState() {
+  const { book, refresh } = useContext(Prices);
+  return <div role="status" className="price-state">
+    {book === null ? "Checking prices…" : <>Prices unavailable
+      <button type="button" onClick={refresh}>Retry</button><BillingLink /></>}
   </div>;
-  return <section aria-label="Pricing" style={{ maxWidth: 700, padding: "16px 18px", color: "#dcebf7",
-    marginBottom: 20, background: "#142132", border: "1px solid #335368", borderRadius: 12, lineHeight: 1.6 }}>
-    <strong style={{ color: "#8de9ef" }}>{title}</strong>
-    {terms && <div style={{ fontSize: 14 }}>{terms}</div>}
-    {plans.map(plan => <div key={plan.name} style={{ marginTop: 10 }}>
-      {lagoon && <strong>{plan.name}</strong>}
-      <div style={{ fontWeight: 600 }}>{plan.base}</div>
-      {book.feeBps > 0 && <div style={{ color: "#b1c7d9", fontSize: 14 }}>
-        Card or SOL including {book.feeBps / 100}% · {plan.card}
-      </div>}
-    </div>)}
-    <p style={{ fontSize: 14, marginBottom: 4 }}>
-      {lagoon ? "The plan covers inference across your account. Creating a Pearl is free." :
-        rows[0].scope === "app" ? "One licence covers all your Pearls in this app." :
-          "Each purchase covers one Pearl."} Installation is free. Alpha uses test funds.
-    </p>
-    <a target="_blank" rel="noopener noreferrer" style={{ color: "#79eaff", display: "inline-flex",
-      minHeight: 44, alignItems: "center", fontWeight: 700 }}
-      href={"https://alpha.pbay.lu/account?offer=" + encodeURIComponent(app.appId) + "#services"}>
-      Review plans in PEARL BAY ↗
-    </a>
+}
+
+export function MarketPrices({ apps, onSelect, icon: Icon, filtering }) {
+  const { book } = useContext(Prices);
+  if (!alphaStore) return null;
+  if (!book) return <PriceState />;
+  if (filtering) return <p className="market-note">Free installation · Test MLSNA prices
+    {book.feeBps > 0 && <> · Card or SOL adds {book.feeBps / 100}%</>}</p>;
+  const featured = apps.filter(a => book.offers.some(o => o.appId === a.appId));
+  if (!featured.length) return null;
+  return <section className="market-prices" aria-label="Prices and plans">
+    <div className="price-heading">
+      <h2>Prices &amp; plans</h2>
+      <p>Install for free. Pay the listed price in test MLSNA{book.feeBps > 0 && <>
+        {" "}or add {book.feeBps / 100}% for card or SOL</>}. No automatic renewals.</p>
+    </div>
+    <div className="priced-apps">
+      {featured.map(app => <button key={app.appId} type="button" onClick={() => onSelect(app.appId)}>
+        <Icon app={app} size={42} />
+        <span><strong>{app.name}</strong><Price app={app} summary /></span>
+        <span aria-hidden="true">›</span>
+      </button>)}
+    </div>
+  </section>;
+}
+
+export function Price({ app, detail = false, summary = false }) {
+  const { book } = useContext(Prices);
+  if (!alphaStore) return null;
+  if (!book) return detail ? <PriceState /> : null;
+  const rows = book.offers.filter(o => o.appId === app.appId);
+  const preview = previewPrice(rows);
+  if (!detail) return <span className={"price-line" + (rows.length ? " has-plans" : "")}
+      data-price-for={summary ? undefined : app.appId}>
+    {preview.title && <span>{preview.title}</span>}
+    {preview.terms && <span>{preview.scope && <b>{preview.scope} · </b>}{preview.terms}</span>}
+  </span>;
+  if (!rows.length) return <div className="price-free"><strong>Free Pearls</strong>
+    <span>Install and create Pearls at no charge on Alpha.</span><BillingLink /></div>;
+  const { title, terms, plans, lagoon } = priceSummary(rows, book.feeBps);
+  return <section aria-label="Pricing" className="app-pricing">
+    <div className="price-heading">
+      <h2>{title}</h2><span>{lagoon ? "Free includes " + units(book.freeAllowance) +
+        " MLSNA of inference each month" : terms}</span>
+    </div>
+    <div className="price-table">
+      {plans.map(plan => {
+        const offer = rows.find(row => row.name === plan.name);
+        return <div className="rate" key={plan.name}>
+          {lagoon && <div><strong>{offer.tier}</strong>
+            <small>{units(offer.allowance)} MLSNA of inference / month</small></div>}
+          <div><small>Pay in MLSNA</small><strong>{plan.base}</strong></div>
+          <div><small>Card or SOL{book.feeBps ? " · " + book.feeBps / 100 + "% fee included" : ""}</small>
+            <strong>{plan.card}</strong></div>
+        </div>;
+      })}
+    </div>
+    <div className="price-foot">
+      <p>{lagoon ? "One plan covers your account. Pearls are free." :
+        rows[0].scope === "app" ? "One license covers all your Pearls in this app." :
+        "One license covers one extra Pearl. Move it to Trash to reuse the slot."}
+        {" "}Installation is free. Test funds only. Renew manually.</p>
+      <a target="_blank" rel="noopener noreferrer" className="market-action"
+          href={billing + "?offer=" + encodeURIComponent(app.appId) + "#services"}>
+        {lagoon ? "Compare plans" : "Check my coverage"} ↗
+      </a>
+    </div>
   </section>;
 }

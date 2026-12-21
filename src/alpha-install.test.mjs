@@ -53,3 +53,19 @@ test("Alpha only installs from the canonical Bazaar origin", () => {
     assert.equal(alphaInstallUrl({ ...app, packageUrl: origin + pkg }), null);
   }
 });
+
+import { developmentInstallUrl } from "./alpha-install.js";
+test("the separate Alpha UI hands only the selected Store package to its fixed Shell", () => {
+  const profile = "melusina-remote-development-v1";
+  const packageUrl = "https://store.alpha.pbay.lu/packages/" + packageId;
+  const row = { ...app, packageUrl };
+  const url = new URL(developmentInstallUrl(row, profile, ALPHA_STORE));
+  assert.equal(url.origin, ALPHA_SHELL);
+  assert.equal(url.searchParams.get("url"), packageUrl);
+  for (const bad of [{ ...row, packageId: "x" }, { ...row, packageUrl: packageUrl + "/bad" },
+    { ...row, installation: null }, { ...row, packageUrl: packageUrl.replace("store.", "other.") }]) {
+    assert.equal(developmentInstallUrl(bad, profile, ALPHA_STORE), null);
+  }
+  assert.equal(developmentInstallUrl(row, "", ALPHA_STORE), null);
+  assert.equal(developmentInstallUrl(row, profile, "https://example.com"), null);
+});

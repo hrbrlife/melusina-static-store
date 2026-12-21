@@ -41,3 +41,30 @@ test("the Store distinguishes extra Pearls from whole-app prices and includes th
   assert.equal(read("lagoon").plans.length, 3);
   assert.equal(priceText({ term: "once", amount: 50001 }, 1000), "55.002 MLSNA once");
 });
+
+import { validateBook, previewPrice } from "./price-summary.mjs";
+import { chooseTheme } from "./market-theme.mjs";
+
+test("a broken or incomplete price list never masquerades as a free store", async () => {
+  const book = compile(source, catalog);
+  assert.equal(await validateBook(book), true);
+  for (const altered of [{}, { ...book, offers: [] }, { ...book, feeBps: 0 },
+    { ...book, offers: book.offers.slice(1) }, { ...book, network: "other" }]) {
+    assert.equal(await validateBook(altered), false);
+  }
+  const read = scope => previewPrice(book.offers.filter(o => o.scope === scope));
+  assert.equal(read("pearl").scope, "Per extra Pearl");
+  assert.equal(read("pearl").terms, "8 MLSNA once or 3 MLSNA/year");
+  assert.equal(read("app").title, "3 free Pearls · 14-day trial");
+  assert.equal(read("app").scope, "Whole app");
+  assert.equal(read("lagoon").terms, "Paid plans from 9 MLSNA/month");
+  assert.equal(read("none").title, "Free Pearls");
+});
+
+test("explicit Shell theme wins over a saved Bazaar choice and system default", () => {
+  assert.equal(chooseTheme("light", "dark", true), "light");
+  assert.equal(chooseTheme("dark", "light", false), "dark");
+  assert.equal(chooseTheme("other", "dark", false), "dark");
+  assert.equal(chooseTheme("", "other", false), "light");
+  assert.equal(chooseTheme(null, null, true), "dark");
+});

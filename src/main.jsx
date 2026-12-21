@@ -1,4 +1,6 @@
-import { Price } from "./price.jsx";
+import { initTheme, setTheme } from "./market-theme.mjs";
+import "./market.css";
+import { Price, PriceBook, MarketPrices, BillingLink, alphaStore } from "./price.jsx";
 import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";
 /*
  * static_store — the Melusina App Bazaar store SPA (Tier 3 public tool).
@@ -15,11 +17,6 @@ import { displayCategories } from "./display-categories.js";
 import { format, formatDistanceToNow } from "date-fns";
 
 /* Self-hosted fonts — no CDN */
-import "@fontsource/orbitron/400.css";
-import "@fontsource/orbitron/600.css";
-import "@fontsource/orbitron/700.css";
-import "@fontsource/orbitron/800.css";
-import "@fontsource/orbitron/900.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/600.css";
@@ -34,7 +31,7 @@ import {
   appIconPath,
   isExplicitlyIconless,
 } from "./app-icon-map.js";
-import { ALPHA_SHELL, alphaInstallUrl } from "./alpha-install.js";
+import { ALPHA_SHELL, alphaInstallUrl, developmentInstallUrl } from "./alpha-install.js";
 import {
   applyGovernedInstallationPolicy,
   canStoreInstall,
@@ -49,6 +46,7 @@ import {
 // /packages|/apps|/icons|/images|/screenshots). The retired gh-pages origin
 // (hrbrlife.github.io/melusina-static-store) is DELETED — bazaar is the sole
 // origin (DEPLOY DOCTRINE); no stale fallback (greenfield).
+initTheme();
 const APP_INDEX_BASE = window.location.origin;
 const LOGO_URL = `${APP_INDEX_BASE}/icons/melulogo-cyan.svg`;
 
@@ -103,13 +101,13 @@ const runtimeContractInfo = (app) => {
     /^[0-9a-f]{64}$/.test(signedContract?.runtimeContractSha256 || "");
   if (rc?.status === "declared" || signedDeclaration) {
     return {
-      label: "runtime proof pending",
+      label: "Runtime proof pending",
       detail: "Runtime certification requires a verified launch and service checks.",
       color: T.yellow,
     };
   }
   return {
-    label: "runtime uncertified",
+    label: "Runtime uncertified",
     detail: rc?.reason || "This package has no runtime certification.",
     color: T.magenta,
   };
@@ -127,8 +125,8 @@ function GetMelusinaModal({ onClose }) {
     }} onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} style={{
         width: 560, maxWidth: '92vw', maxHeight: '85dvh', overflowY: 'auto', WebkitOverflowScrolling: 'touch',
-        background: 'linear-gradient(160deg, rgba(22,16,48,0.98), rgba(14,10,32,0.98))',
-        border: `1px solid ${T.cyan}33`,
+        background: T.surface,
+        border: `1px solid ${tint(T.cyan, 20)}`,
         borderRadius: T.radius,
         boxShadow: `0 0 60px ${T.accentGlow}, 0 30px 80px rgba(0,0,0,.5)`,
         animation: 'pop .2s ease-out',
@@ -136,13 +134,13 @@ function GetMelusinaModal({ onClose }) {
         {/* header */}
         <div style={{
           padding: '28px 28px 20px',
-          borderBottom: `1px solid ${T.purple}22`,
-          background: `linear-gradient(135deg, ${T.cyan}08, ${T.magenta}06)`,
+          borderBottom: `1px solid ${tint(T.purple, 13)}`,
+          background: `linear-gradient(135deg, ${tint(T.cyan, 3)}, ${tint(T.magenta, 2)})`,
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{
               fontSize: 18, fontWeight: 800, color: T.cyan,
-              fontFamily: "'Orbitron', sans-serif",
+              fontFamily: "'Inter', sans-serif",
               textShadow: `0 0 12px ${T.accentGlow}`,
             }}>Get Melusina</div>
             <button type="button" aria-label="Close" onClick={onClose} style={{
@@ -159,14 +157,14 @@ function GetMelusinaModal({ onClose }) {
           {/* governed tenant requirement */}
           <div style={{
             padding: 24, background: T.surface, borderRadius: T.radius,
-            border: `1px solid ${T.cyan}33`,
+            border: `1px solid ${tint(T.cyan, 20)}`,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
               <span style={{ fontSize: 24 }}>🌐</span>
               <div>
                 <div style={{
                   fontSize: 15, fontWeight: 800, color: T.cyan,
-                  fontFamily: "'Orbitron', sans-serif",
+                  fontFamily: "'Inter', sans-serif",
                   textShadow: `0 0 8px ${T.accentGlow}`,
                 }}>Governed Shell tenant</div>
                 <div style={{
@@ -190,14 +188,14 @@ function GetMelusinaModal({ onClose }) {
           {/* Self-hosted option */}
           <div style={{
             padding: 24, background: T.surface, borderRadius: T.radius,
-            border: `1px solid ${T.magenta}33`,
+            border: `1px solid ${tint(T.magenta, 20)}`,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
               <span style={{ fontSize: 24 }}>🖥️</span>
               <div>
                 <div style={{
                   fontSize: 15, fontWeight: 800, color: T.magenta,
-                  fontFamily: "'Orbitron', sans-serif",
+                  fontFamily: "'Inter', sans-serif",
                   textShadow: `0 0 8px ${T.magentaGlow}`,
                 }}>Self-Hosted</div>
                 <div style={{
@@ -219,7 +217,7 @@ function GetMelusinaModal({ onClose }) {
             </ul>
             <div style={{
               marginTop: 18, padding: '12px 14px',
-              background: T.magenta + '0d', border: `1px solid ${T.magenta}33`,
+              background: tint(T.magenta, 5), border: `1px solid ${tint(T.magenta, 20)}`,
               borderRadius: T.radiusSm, color: T.textSec, fontSize: 12, lineHeight: 1.7,
             }}>
               Open the Shell and sign in to review an app’s installation request.
@@ -251,8 +249,8 @@ function InstallModal({ app, onClose }) {
     }} onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} style={{
         width: 520, maxWidth: '92vw', maxHeight: '82dvh', overflowY: 'auto', WebkitOverflowScrolling: 'touch',
-        background: 'linear-gradient(160deg, rgba(22,16,48,0.98), rgba(14,10,32,0.98))',
-        border: `1px solid ${T.cyan}33`,
+        background: T.surface,
+        border: `1px solid ${tint(T.cyan, 20)}`,
         borderRadius: T.radius,
         boxShadow: `0 0 60px ${T.accentGlow}, 0 30px 80px rgba(0,0,0,.5)`,
         animation: 'pop .2s ease-out',
@@ -260,14 +258,14 @@ function InstallModal({ app, onClose }) {
         {/* header */}
         <div style={{
           padding: '24px 28px 18px',
-          borderBottom: `1px solid ${T.purple}22`,
-          background: `linear-gradient(135deg, ${T.cyan}08, ${T.magenta}06)`,
+          borderBottom: `1px solid ${tint(T.purple, 13)}`,
+          background: `linear-gradient(135deg, ${tint(T.cyan, 3)}, ${tint(T.magenta, 2)})`,
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <div style={{
                 fontSize: 16, fontWeight: 800, color: T.cyan,
-                fontFamily: "'Orbitron', sans-serif",
+                fontFamily: "'Inter', sans-serif",
                 textShadow: `0 0 10px ${T.accentGlow}`,
                 marginBottom: 3,
               }}>Install {app.name}</div>
@@ -283,7 +281,7 @@ function InstallModal({ app, onClose }) {
         </div>
 
         <div style={{
-          padding: '14px 28px', borderBottom: `1px solid ${T.purple}22`,
+          padding: '14px 28px', borderBottom: `1px solid ${tint(T.purple, 13)}`,
           color: T.textSec, fontSize: 12, lineHeight: 1.6,
         }}>
           Review the requested permissions in the Shell before confirming installation.
@@ -293,7 +291,7 @@ function InstallModal({ app, onClose }) {
             <a href={target} target="_blank" rel="noopener noreferrer" style={{
               display: 'block', padding: 14, textAlign: 'center', color: T.bg, background: T.cyan,
               fontSize: 13, fontWeight: 700, borderRadius: T.radius, textDecoration: 'none',
-            }} onClick={onClose}>{storeInstallLabel(app)} · {new URL(ALPHA_SHELL).host}</a>
+            }} onClick={onClose}>{installText(app)} · {new URL(ALPHA_SHELL).host}</a>
           ) : (
             <p role="alert" style={{ color: T.peach }}>
               This package is unavailable for this Shell. Check the current Store listing.
@@ -308,103 +306,37 @@ function InstallModal({ app, onClose }) {
 /* ─── palm beach sunset tokens ────────────────────────────────────────────── */
 
 const T = {
-  bg: "#110e24",
-  bgAlt: "#1a1535",
-  surface: "rgba(24, 18, 52, 0.72)",
-  card: "rgba(28, 22, 58, 0.55)",
-  cardHover: "rgba(42, 32, 78, 0.7)",
-  border: "rgba(192, 132, 252, 0.1)",
-  borderLight: "rgba(192, 132, 252, 0.06)",
-  cyan: "#00e5ff",
-  magenta: "#ff7eb3",
-  green: "#4ade80",
-  purple: "#c084fc",
-  yellow: "#ffd166",
-  peach: "#ffb86c",
-  accentGlow: "rgba(0, 229, 255, 0.18)",
-  magentaGlow: "rgba(255, 126, 179, 0.2)",
-  greenGlow: "rgba(74, 222, 128, 0.15)",
-  text: "#f0eaff",
-  textSec: "#b0a3cc",
-  textDim: "#ae9dc9",
-  radius: 8,
-  radiusSm: 6,
+  bg: "var(--chrome)", bgAlt: "var(--paper)", surface: "var(--paper)",
+  border: "var(--edge)", borderLight: "var(--edge)", cyan: "var(--ink)",
+  magenta: "var(--alert)", green: "var(--success)", purple: "var(--ink)",
+  yellow: "var(--alert)", peach: "var(--alert)", text: "var(--text)",
+  textSec: "var(--sub)", textDim: "var(--sub)", accentGlow: "transparent",
+  greenGlow: "transparent", magentaGlow: "transparent", radius: 10, radiusSm: 8,
 };
+const tint = (color, opacity) => `color-mix(in srgb, ${color} ${opacity}%, transparent)`;
 
 /* ─── global CSS ───────────────────────────────────────────────────────────── */
 
 const CSS = `
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{font-size:17px;-webkit-text-size-adjust:100%}
-body{
-  font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  background:linear-gradient(170deg, #0e0b1f 0%, #1a1040 25%, #2a1550 45%, #251245 60%, #1a1040 78%, #110e24 100%);
-  background-attachment:fixed;
-  color:${T.text};
-  overflow-x:hidden;
-  min-height:100dvh;
-}
-a{color:${T.cyan};text-decoration:none}
-a:hover{color:${T.magenta};text-shadow:0 0 8px ${T.magentaGlow}}
-::selection{background:${T.accentGlow};color:${T.text}}
-
-::-webkit-scrollbar{width:4px;height:4px}
-::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:${T.cyan}33;border-radius:2px}
-::-webkit-scrollbar-thumb:hover{background:${T.cyan}66}
-html{scrollbar-color:${T.cyan}33 transparent;scrollbar-width:thin}
-
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{font-family:Inter,system-ui,sans-serif;background:var(--chrome);color:var(--text);min-height:100dvh}
+a{color:var(--ink);text-decoration:none}
+a:hover{text-decoration:underline}
 input,select,button{font:inherit;color:inherit}
 img{display:block;max-width:100%}
-
-body::before{
-  content:'';position:fixed;inset:0;z-index:-2;
-  background:
-    radial-gradient(ellipse 140% 50% at 50% 108%, rgba(255,126,179,0.12), transparent 65%),
-    radial-gradient(ellipse 90% 35% at 18% 80%, rgba(255,184,108,0.08), transparent 55%),
-    radial-gradient(ellipse 110% 40% at 80% 85%, rgba(192,132,252,0.09), transparent 60%),
-    radial-gradient(ellipse 70% 25% at 40% 12%, rgba(0,229,255,0.05), transparent 50%),
-    radial-gradient(ellipse 50% 20% at 65% 5%, rgba(192,132,252,0.04), transparent 45%);
-}
-body::after{
-  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:
-    radial-gradient(ellipse 700px 400px at 12% 18%, ${T.purple}0c, transparent),
-    radial-gradient(ellipse 600px 500px at 85% 70%, ${T.magenta}0b, transparent),
-    radial-gradient(ellipse 900px 350px at 50% 95%, rgba(255,184,108,0.07), transparent),
-    radial-gradient(ellipse 500px 400px at 65% 35%, ${T.cyan}06, transparent),
-    radial-gradient(ellipse 400px 300px at 35% 55%, rgba(192,132,252,0.05), transparent);
-}
-
-@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0}to{opacity:1}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes pop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
-@keyframes glowPulse{
-  0%,100%{box-shadow:0 0 5px ${T.purple}33,0 0 20px ${T.purple}11,inset 0 0 15px ${T.purple}08}
-  50%{box-shadow:0 0 10px ${T.purple}55,0 0 40px ${T.purple}22,inset 0 0 25px ${T.purple}11}
-}
-@keyframes scanLine{
-  0%{transform:translateY(-100%)}
-  100%{transform:translateY(100%)}
-}
-@keyframes flicker{
-  0%,100%{opacity:1}
-  92%{opacity:1}
-  93%{opacity:.7}
-  94%{opacity:1}
-  96%{opacity:.8}
-  97%{opacity:1}
-}
-
 .cat-scroll::-webkit-scrollbar{display:none}
 .cat-scroll{scrollbar-width:none}
 .cat-scroll button{min-height:40px}
 .card-slideshow-icon img{max-height:88%;width:auto!important;aspect-ratio:1}
 .suite-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 0}
-.suite-shortcuts button{display:flex;align-items:center;gap:12px;min-height:64px;text-align:left;background:${T.bgAlt};border:1px solid ${T.cyan}38;padding:10px 14px;border-radius:10px;color:${T.text};cursor:pointer;font:600 15px/1.35 Inter,sans-serif}
+.suite-shortcuts button{display:flex;align-items:center;gap:12px;min-height:64px;text-align:left;background:${T.bgAlt};border:1px solid ${tint(T.cyan, 22)};padding:10px 14px;border-radius:10px;color:${T.text};cursor:pointer;font:600 15px/1.35 Inter,sans-serif}
 .suite-shortcuts img{width:42px;height:42px;flex:none;border-radius:10px}
 .suite-shortcuts small{display:block;color:${T.textSec};font-size:13px;font-weight:400;margin-top:3px}
-.suite-shortcuts button:hover,.suite-shortcuts button:focus-visible{background:${T.cyan}12;border-color:${T.cyan}}
+.suite-shortcuts button:hover,.suite-shortcuts button:focus-visible{background:${tint(T.cyan, 7)};border-color:${T.cyan}}
 .suite-shortcuts button:focus-visible,.catalog-reset:focus-visible{outline:2px solid ${T.cyan};outline-offset:2px}
 .catalog-reset{color:${T.cyan};background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;font:600 14px Inter,sans-serif}
 .cat-scroll button{min-height:44px}
@@ -414,20 +346,20 @@ body::after{
 .catalog-empty h2{color:${T.text};font-size:20px;margin:0 0 8px}
 .catalog-empty p{font-size:15px;line-height:1.5;margin:0 0 20px}
 .catalog-empty div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.catalog-empty button{font:600 14px system-ui;min-height:44px;padding:8px 14px;color:${T.cyan};background:${T.bgAlt};border:1px solid ${T.cyan}88;border-radius:8px;cursor:pointer}
+.catalog-empty button{font:600 14px system-ui;min-height:44px;padding:8px 14px;color:${T.cyan};background:${T.bgAlt};border:1px solid ${tint(T.cyan, 53)};border-radius:8px;cursor:pointer}
 .catalog-empty button:first-child{background:${T.cyan};color:${T.bg}}
 .catalog-empty button:focus-visible{outline:2px solid ${T.cyan};outline-offset:3px}
 @media(max-width:900px){
   .cat-scroll{flex-wrap:nowrap}
   .cat-scroll button.catalog-extra-filter{display:none}
   .cat-scroll button.catalog-primary-filter{padding-inline:12px!important}
-  .category-select{display:block;flex:1;min-width:0;max-width:260px;height:44px;padding:0 6px;border-radius:${T.radiusSm}px;border:1px solid ${T.purple}44;background:${T.bgAlt};color:${T.text};font:500 13px system-ui}
+  .category-select{display:block;flex:1;min-width:0;max-width:260px;height:44px;padding:0 6px;border-radius:${T.radiusSm}px;border:1px solid ${tint(T.purple, 27)};background:${T.bgAlt};color:${T.text};font:500 13px system-ui}
   .category-select:focus-visible{outline:2px solid ${T.cyan};outline-offset:-2px}
 }
 @media(max-width:900px){.suite-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 @media(max-width:520px){.suite-shortcuts button{gap:7px;padding:8px;min-height:58px;font-size:13px}.suite-shortcuts img{width:32px;height:32px;border-radius:7px}.suite-shortcuts small{font-size:12px}}
 @media(max-width:365px){.suite-shortcuts button{font-size:12px;padding:6px;gap:6px}.suite-shortcuts img{width:25px;height:25px}}
-.bureau-suite{grid-column:1/-1;background:linear-gradient(112deg,${T.cyan}0a,${T.purple}13),${T.bgAlt};border:1px solid ${T.cyan}50;border-radius:12px;padding:clamp(12px,2vw,22px);min-width:0}
+.bureau-suite{grid-column:1/-1;background:linear-gradient(112deg,${tint(T.cyan, 4)},${tint(T.purple, 7)}),${T.bgAlt};border:1px solid ${tint(T.cyan, 31)};border-radius:12px;padding:clamp(12px,2vw,22px);min-width:0}
 .bureau-suite{container-type:inline-size}
 .bureau-suite .bureau-editors.five{grid-template-columns:repeat(5,minmax(0,1fr))}
 .bureau-suite .five .bureau-details{gap:9px;padding:12px}
@@ -443,46 +375,30 @@ body::after{
 }
 .bureau-suite header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
 .bureau-suite header>div{flex:1;min-width:0}
-.bureau-suite .install-suite{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 18px;font:700 15px Inter,sans-serif;color:#092033;background:${T.cyan};border:1px solid transparent;border-radius:8px;cursor:pointer}
+.bureau-suite .install-suite{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 18px;font:700 15px Inter,sans-serif;color:white;background:var(--primary);border:1px solid transparent;border-radius:8px;cursor:pointer}
 .bureau-suite .install-suite:hover{filter:brightness(1.09)}
 .bureau-suite .install-suite:focus-visible{outline:3px solid ${T.text};outline-offset:3px}
 @media(max-width:680px){.bureau-suite header{flex-wrap:wrap;gap:12px}.bureau-suite .install-suite{width:100%}}
 .bureau-suite header img{border-radius:14px}
-.bureau-suite h2{margin:0 0 4px;color:${T.text};font:700 20px/1.35 Orbitron,sans-serif}
+.bureau-suite h2{margin:0 0 4px;color:${T.text};font:700 20px/1.35 Inter,sans-serif}
 .bureau-suite p{margin:0;color:${T.textSec};font-size:14px;line-height:1.45}
 .bureau-editors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,264px),1fr));gap:12px}
 .bureau-editors article{display:flex;flex-direction:column;justify-content:space-between;border:1px solid ${T.border};border-radius:8px;overflow:hidden;background:${T.bgAlt}}
 .bureau-editors button{color:${T.text};background:transparent;cursor:pointer;border:0}
 .bureau-editors button:focus-visible{outline:2px solid ${T.cyan};outline-offset:-3px}
-.bureau-editors button:hover{background:${T.cyan}12}
+.bureau-editors button:hover{background:${tint(T.cyan, 7)}}
 .bureau-details{display:flex;align-items:center;gap:14px;text-align:left;padding:14px;flex:1}
-.bureau-details strong{display:block;font:700 16px/1.4 Orbitron,sans-serif}
+.bureau-details strong{display:block;font:700 16px/1.4 Inter,sans-serif}
 .bureau-details small{display:block;margin-top:6px;color:${T.textSec};font:13px 'JetBrains Mono',monospace}
 .bureau-editors footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:6px 12px 12px}
 .bureau-editors footer span{font:11px/1.5 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.025em}
-.bureau-editors footer button{font:700 13px 'JetBrains Mono',monospace;color:${T.cyan};border:1px solid ${T.cyan}77;border-radius:5px;min-height:44px;padding:0 13px;text-transform:uppercase}
+.bureau-editors footer button{font:700 13px 'JetBrains Mono',monospace;color:${T.cyan};border:1px solid ${tint(T.cyan, 47)};border-radius:5px;min-height:44px;padding:0 13px;text-transform:uppercase}
 @media(max-width:380px){.bureau-suite header img{width:42px;height:42px}.bureau-suite h2{font-size:16px}.bureau-details img{max-width:68px;max-height:68px}.bureau-details{gap:10px;padding:10px}.bureau-editors footer{padding:6px 8px 8px}.bureau-editors footer span{font-size:10px}.bureau-editors footer button{padding:0 8px}}
-.market-brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
-.market-brand button{min-height:40px}
-.market-search{position:relative;flex:1 1 160px;max-width:320px}
-.market-search input::placeholder{color:${T.textDim};opacity:1}
-@media(max-width:680px){
-  .market-brand,.market-search{width:100%;flex:1 0 100%;max-width:none}
-  .market-brand h1{flex:1;min-width:0}
-  .market-brand h1 span{display:block;margin-left:0!important}
-  .market-brand h1 span+span{margin-top:5px;line-height:1.35;letter-spacing:.04em!important}
-  .market-brand button,.cat-scroll button{min-height:44px}
-  .market-search input{font-size:16px!important;min-height:44px}
-}
-@media(max-width:380px){
-  .market-brand img{display:none}
-  .market-brand button{padding-inline:10px!important}
-}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .ss-strip{display:flex;gap:12px;overflow-x:auto;padding:4px 0 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .ss-strip::-webkit-scrollbar{height:3px}
-.ss-strip::-webkit-scrollbar-thumb{background:${T.cyan}44;border-radius:2px}
+.ss-strip::-webkit-scrollbar-thumb{background:${tint(T.cyan, 27)};border-radius:2px}
 .ss-strip img{
   scroll-snap-align:start;border-radius:3px;
   border:1px solid ${T.border};cursor:pointer;
@@ -498,14 +414,14 @@ body::after{
 .card-slideshow-track{display:flex;height:100%;transition:transform .35s cubic-bezier(.4,0,.2,1);will-change:transform}
 .card-slideshow-slide{flex:0 0 100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
 .card-slideshow-slide img{width:100%;height:100%;object-fit:cover}
-.card-slideshow-icon{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding-bottom:18px;background:linear-gradient(135deg,${T.bgAlt},rgba(42,32,78,0.5))}
+.card-slideshow-icon{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding-bottom:18px;background:linear-gradient(135deg,${T.bgAlt},var(--hover))}
 .card-slideshow-dots{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:4}
-.card-slideshow-dot{width:6px;height:6px;border-radius:50%;border:none;padding:0;cursor:pointer;transition:all .25s;background:rgba(255,255,255,.35)}
-.card-slideshow-dot.active{background:${T.cyan};box-shadow:0 0 6px ${T.cyan}88;width:16px;border-radius:3px}
+.card-slideshow-dot{width:6px;height:6px;border-radius:50%;border:none;padding:0;cursor:pointer;transition:all .25s;background:var(--edge)}
+.card-slideshow-dot.active{background:${T.cyan};box-shadow:0 0 6px ${tint(T.cyan, 53)};width:16px;border-radius:3px}
 .app-card-skeleton{animation:skeletonPulse 1.15s ease-in-out infinite}
 @keyframes skeletonPulse{0%,100%{opacity:.35}50%{opacity:.75}}
 @media (prefers-reduced-motion: reduce){.app-card-skeleton{animation:none;opacity:.5}}
-.card-slideshow-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:28px;height:28px;border-radius:50%;border:none;background:rgba(17,14,36,.7);color:${T.text};font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.card-slideshow-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:28px;height:28px;border-radius:50%;border:none;background:var(--paper);color:${T.text};font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .card-slideshow:hover .card-slideshow-nav{opacity:1}
 .card-slideshow-nav.prev{left:6px}
 .card-slideshow-nav.next{right:6px}
@@ -520,23 +436,17 @@ body::after{
 .lightbox-overlay img{
   max-width:92vw;max-height:88vh;border-radius:4px;
   box-shadow:0 0 60px ${T.accentGlow},0 20px 60px rgba(0,0,0,.7);
-  border:1px solid ${T.cyan}44;
+  border:1px solid ${tint(T.cyan, 27)};
   animation:pop .2s ease-out;
 }
 
 @media(max-width:480px){html{font-size:15px}}
 
-.neon-text{
-  background:linear-gradient(135deg, ${T.cyan}, ${T.magenta});
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
-  filter:drop-shadow(0 0 8px ${T.cyan}55) drop-shadow(0 0 20px ${T.magenta}33);
-}
-
-.detail-tabs{display:flex;gap:0;margin-bottom:28px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-bottom:1px solid ${T.cyan}15}
+.detail-tabs{display:flex;gap:0;margin-bottom:28px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-bottom:1px solid ${tint(T.cyan, 8)}}
 .detail-tabs::-webkit-scrollbar{display:none}
 .detail-tab{
   padding:14px 24px;font-size:11px;font-weight:700;
-  font-family:'Orbitron',sans-serif;letter-spacing:.1em;
+  font-family:'Inter',sans-serif;letter-spacing:.1em;
   text-transform:uppercase;color:${T.textDim};
   cursor:pointer;background:none;border:none;
   border-bottom:2px solid transparent;
@@ -545,27 +455,27 @@ body::after{
 .detail-tab:hover{color:${T.textSec}}
 .detail-tab.active{color:${T.cyan};border-bottom-color:${T.cyan};text-shadow:0 0 8px ${T.accentGlow}}
 
-.md-body h2{font-size:22px;font-weight:800;color:${T.text};margin:28px 0 12px;font-family:'Orbitron',sans-serif;letter-spacing:.02em}
+.md-body h2{font-size:22px;font-weight:800;color:${T.text};margin:28px 0 12px;font-family:'Inter',sans-serif;letter-spacing:.02em}
 .md-body h2:first-child{margin-top:0}
-.md-body h3{font-size:18px;font-weight:700;color:${T.cyan};margin:24px 0 10px;font-family:'Orbitron',sans-serif;text-shadow:0 0 6px ${T.accentGlow}}
-.md-body h4{font-size:15px;font-weight:700;color:${T.magenta};margin:20px 0 8px;font-family:'Orbitron',sans-serif}
+.md-body h3{font-size:18px;font-weight:700;color:${T.cyan};margin:24px 0 10px;font-family:'Inter',sans-serif;text-shadow:0 0 6px ${T.accentGlow}}
+.md-body h4{font-size:15px;font-weight:700;color:${T.magenta};margin:20px 0 8px;font-family:'Inter',sans-serif}
 .md-body p{font-size:15px;line-height:1.8;color:${T.textSec};margin:0 0 12px}
 .md-body ul{margin:0 0 16px 0;padding-left:0;list-style:none}
 .md-body ul li{font-size:15px;line-height:1.8;color:${T.textSec};padding-left:18px;position:relative;margin-bottom:4px}
 .md-body ul li::before{content:'▸';position:absolute;left:0;color:${T.cyan};font-size:13px;text-shadow:0 0 4px ${T.accentGlow}}
-.md-body code{background:${T.cyan}11;color:${T.cyan};padding:2px 6px;border-radius:2px;font-size:0.9em;font-family:'JetBrains Mono',monospace}
-.md-body a{color:${T.cyan};border-bottom:1px solid ${T.cyan}33}
+.md-body code{background:${tint(T.cyan, 7)};color:${T.cyan};padding:2px 6px;border-radius:2px;font-size:0.9em;font-family:'JetBrains Mono',monospace}
+.md-body a{color:${T.cyan};border-bottom:1px solid ${tint(T.cyan, 20)}}
 .md-body strong{color:${T.text};font-weight:600}
-.md-body h5{font-size:14px;font-weight:700;color:${T.yellow};margin:16px 0 6px;font-family:'Orbitron',sans-serif;text-transform:uppercase;letter-spacing:.06em}
-.md-body hr{border:none;height:1px;background:linear-gradient(90deg,transparent,${T.cyan}44,${T.purple}44,transparent);margin:28px 0}
+.md-body h5{font-size:14px;font-weight:700;color:${T.yellow};margin:16px 0 6px;font-family:'Inter',sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.md-body hr{border:none;height:1px;background:linear-gradient(90deg,transparent,${tint(T.cyan, 27)},${tint(T.purple, 27)},transparent);margin:28px 0}
 .md-body img{max-width:100%;border-radius:8px;border:1px solid ${T.border};margin:8px 0;display:block}
 .md-table-wrap{overflow-x:auto;margin:16px 0;border-radius:8px;border:1px solid ${T.border}}
 .md-table{width:100%;border-collapse:collapse;font-size:14px;font-family:'JetBrains Mono',monospace}
-.md-table th{padding:10px 14px;text-align:left;font-weight:700;color:${T.cyan};background:${T.cyan}08;border-bottom:1px solid ${T.cyan}22;font-size:13px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.md-table th{padding:10px 14px;text-align:left;font-weight:700;color:${T.cyan};background:${tint(T.cyan, 3)};border-bottom:1px solid ${tint(T.cyan, 13)};font-size:13px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
 .md-table td{padding:9px 14px;color:${T.textSec};border-bottom:1px solid ${T.border};line-height:1.6}
 .md-table tr:last-child td{border-bottom:none}
-.md-table tr:hover td{background:${T.cyan}06}
-.md-bq{border-left:3px solid ${T.cyan}44;padding:12px 20px;margin:16px 0;background:${T.cyan}06;border-radius:0 8px 8px 0}
+.md-table tr:hover td{background:${tint(T.cyan, 2)}}
+.md-bq{border-left:3px solid ${tint(T.cyan, 27)};padding:12px 20px;margin:16px 0;background:${tint(T.cyan, 2)};border-radius:0 8px 8px 0}
 .md-bq p{margin:0 0 4px;font-style:italic;color:${T.textSec}}
 .md-body ol{margin:0 0 16px 0;padding-left:24px;list-style:decimal}
 .md-body ol li{font-size:15px;line-height:1.8;color:${T.textSec};margin-bottom:4px}
@@ -578,22 +488,7 @@ body::after{
 /* ─── small components ─────────────────────────────────────────────────────── */
 
 function Badge({ children, neon }) {
-  const base = neon || T.cyan;
-  return (
-    <span style={{
-      display: "inline-block", padding: "4px 12px", fontSize: 11,
-      fontFamily: "'JetBrains Mono', monospace",
-      fontWeight: 600, letterSpacing: ".08em", textTransform: "uppercase",
-      border: `1px solid ${base}44`,
-      borderRadius: 2,
-      background: `${base}11`,
-      color: base,
-      whiteSpace: "nowrap",
-      textShadow: `0 0 6px ${base}44`,
-    }}>
-      {children}
-    </span>
-  );
+  return <span className="market-badge" style={{ color: neon || T.textSec }}>{children}</span>;
 }
 
 function AppIcon({ app, size = 48 }) {
@@ -661,18 +556,18 @@ function CardSlideshow({ app, shots }) {
       {total > 1 && (
         <div className="card-slideshow-dots">
           {Array.from({ length: total }).map((_, i) => (
-            <button key={i} className={`card-slideshow-dot${i === idx ? ' active' : ''}`}
+            <button key={i} aria-label={"Show image " + (i + 1)} className={`card-slideshow-dot${i === idx ? ' active' : ''}`}
               onClick={(e) => { e.stopPropagation(); setIdx(i); }} />
           ))}
         </div>
       )}
       {/* prev/next arrows */}
       {total > 1 && idx > 0 && (
-        <button className="card-slideshow-nav prev"
+        <button aria-label="Previous image" className="card-slideshow-nav prev"
           onClick={(e) => { e.stopPropagation(); setIdx(idx - 1); }}>‹</button>
       )}
       {total > 1 && idx < total - 1 && (
-        <button className="card-slideshow-nav next"
+        <button aria-label="Next image" className="card-slideshow-nav next"
           onClick={(e) => { e.stopPropagation(); setIdx(idx + 1); }}>›</button>
       )}
     </div>
@@ -680,6 +575,10 @@ function CardSlideshow({ app, shots }) {
 }
 
 /* ─── App Card ─────────────────────────────────────────────────────────────── */
+
+function installText(app) {
+  return storeInstallLabel(app) === "INSTALL" ? "Install" : "Install as owner";
+}
 
 function AppSuite({ suite, onSelect, onInstall }) {
   const { appTitle, suiteIcon, members } = suite;
@@ -725,7 +624,7 @@ function AppSuite({ suite, onSelect, onInstall }) {
                 {canStoreInstall(app) ?
                   <button type="button" className="bureau-install"
                       aria-label={storeInstallLabel(app) + " " + app.name}
-                      onClick={() => onInstall(app)}>{storeInstallLabel(app)}</button> :
+                      onClick={() => onInstall(app)}>{installText(app)}</button> :
                   <button type="button" onClick={() => onSelect(app.appId)}>Details</button>}
               </footer>
             </article>
@@ -737,7 +636,6 @@ function AppSuite({ suite, onSelect, onInstall }) {
 }
 
 function AppCard({ app, onSelect, onInstall }) {
-  const [hov, setHov] = useState(false);
   const shots = (app.screenshots || []).slice(0, 5);
   const updatedAgo = timeAgo(signedPromotionAt(app));
   const runtime = runtimeContractInfo(app);
@@ -745,62 +643,17 @@ function AppCard({ app, onSelect, onInstall }) {
   const installPolicy = installationPresentation(app);
 
   return (
-    <article onClick={e => {
+    <article className="market-card" onClick={e => {
       if (!e.target.closest("button, a")) onSelect(app.appId);
-    }}
-      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
-      style={{
-        position: "relative",
-        background: hov ? T.cardHover : T.card,
-        border: `1px solid ${hov ? T.cyan + "55" : T.cyan + "18"}`,
-        borderRadius: T.radius, cursor: "pointer",
-        transition: "all .3s ease",
-        transform: hov ? "translateY(-3px)" : "none",
-        boxShadow: hov
-          ? `0 0 25px ${T.accentGlow}, 0 10px 40px rgba(0,0,0,.3), 0 0 60px ${T.magentaGlow}, inset 0 0 30px ${T.purple}08`
-          : `0 2px 10px rgba(0,0,0,.2), inset 0 0 20px ${T.purple}06`,
-        backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
-        display: "flex", flexDirection: "column",
-        animation: "fadeUp .5s ease-out both",
-        height: "100%", overflow: "hidden",
-      }}
-    >
-
-      {/* scan line on hover */}
-      {hov && (
-        <div style={{
-          position: "absolute", inset: 0, zIndex: 1, pointerEvents: "none",
-          overflow: "hidden", borderRadius: T.radius,
-        }}>
-          <div style={{
-            width: "100%", height: "2px",
-            background: `linear-gradient(90deg, transparent, ${T.purple}33, ${T.magenta}22, transparent)`,
-            animation: "scanLine 2s linear infinite",
-          }} />
-        </div>
-      )}
-
+    }}>
       {/* slideshow: icon first, then screenshots */}
       <CardSlideshow app={app} shots={shots} />
 
       <div style={{ padding: "14px 16px 16px", display: "flex", flexDirection: "column", gap: 10, flex: 1, position: "relative", zIndex: 2 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h3 style={{
-            fontSize: 16, fontWeight: 700, margin: 0,
-            fontFamily: "'Orbitron', sans-serif",
-            color: hov ? T.cyan : T.text,
-            textShadow: hov ? `0 0 10px ${T.accentGlow}` : "none",
-            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-            transition: "color .3s, text-shadow .3s",
-            letterSpacing: ".02em",
-          }}>
-            <button type="button" data-app-open={app.appId} onClick={() => onSelect(app.appId)}
-                style={{ background: "none", border: 0, cursor: "pointer", color: "inherit",
-                  font: "inherit", textShadow: "inherit", letterSpacing: "inherit", textAlign: "left",
-                  width: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {app.name}
-            </button>
-          </h3>
+          <h3><button type="button" data-app-open={app.appId} onClick={() => onSelect(app.appId)}>
+            {app.name}
+          </button></h3>
           <Price app={app} />
           {/* Version + updated ago */}
           <div style={{
@@ -809,7 +662,7 @@ function AppCard({ app, onSelect, onInstall }) {
             display: 'flex', alignItems: 'center', gap: 6,
           }}>
             <span>v{app.version || app.versionNumber || '—'}</span>
-            {updatedAgo && <span style={{ opacity: 0.7 }}>· updated {updatedAgo}</span>}
+            {updatedAgo && <span style={{ opacity: 1 }}>· updated {updatedAgo}</span>}
           </div>
           {(app.shortDescription || app.summary) && (
             <p style={{
@@ -835,36 +688,10 @@ function AppCard({ app, onSelect, onInstall }) {
           </div>
           {storeInstall ? <button type="button"
               aria-label={storeInstallLabel(app) + " " + app.name}
-              onClick={() => onInstall(app)}
-              style={{
-                display: "inline-flex", alignItems: "center", gap: 5,
-                padding: "10px 18px", minHeight: 44,
-                background: `linear-gradient(135deg, ${T.cyan}22, ${T.magenta}22)`,
-                border: `1px solid ${T.cyan}66`,
-                color: T.cyan,
-                fontFamily: "'Orbitron', sans-serif",
-                fontWeight: 700, fontSize: 11, letterSpacing: ".1em",
-                textTransform: "uppercase",
-                borderRadius: T.radiusSm, whiteSpace: "nowrap",
-                cursor: "pointer",
-                textShadow: `0 0 8px ${T.accentGlow}`,
-                boxShadow: `0 0 12px ${T.accentGlow}`,
-                transition: "all .2s",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = T.cyan + "33";
-                e.currentTarget.style.boxShadow = `0 0 25px ${T.accentGlow}`;
-                e.currentTarget.style.transform = "scale(1.05)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = `linear-gradient(135deg, ${T.cyan}22, ${T.magenta}22)`;
-                e.currentTarget.style.boxShadow = `0 0 12px ${T.accentGlow}`;
-                e.currentTarget.style.transform = "none";
-              }}
-            >{storeInstallLabel(app)}</button> : (
+              onClick={() => onInstall(app)} className="market-action">{installText(app)}</button> : (
             <span title={installPolicy.detail} style={{
               padding: "8px 10px", borderRadius: T.radiusSm,
-              border: `1px solid ${T.yellow}44`, color: T.yellow,
+              border: `1px solid ${tint(T.yellow, 27)}`, color: T.yellow,
               fontFamily: "'JetBrains Mono', monospace", fontSize: 9,
               fontWeight: 700, letterSpacing: ".06em", textAlign: "right",
             }}>{installPolicy.label}</span>
@@ -902,7 +729,7 @@ function ScreenshotGallery({ screenshots, appId }) {
         <div style={{
           fontSize: 10, fontWeight: 700, textTransform: "uppercase",
           letterSpacing: ".14em", color: T.cyan, marginBottom: 14,
-          fontFamily: "'Orbitron', sans-serif",
+          fontFamily: "'Inter', sans-serif",
           textShadow: `0 0 6px ${T.accentGlow}`,
           display: "flex", alignItems: "center", gap: 10,
         }}>
@@ -932,14 +759,14 @@ function ScreenshotGallery({ screenshots, appId }) {
           {screenshots.length > 1 && (
             <button onClick={(e) => { e.stopPropagation(); prev(); }} aria-label="Previous screenshot" style={{
               position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)",
-              background: "rgba(0,240,255,0.1)", border: `1px solid ${T.cyan}44`,
+              background: "var(--hover)", border: `1px solid ${tint(T.cyan, 27)}`,
               color: T.cyan, width: 48, height: 48, borderRadius: 3,
               fontSize: 22, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
               textShadow: `0 0 8px ${T.cyan}`, transition: "all .2s",
               boxShadow: `0 0 15px ${T.accentGlow}`,
             }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = T.cyan + "22"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(0,240,255,0.1)"; }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = tint(T.cyan, 13); }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = "var(--hover)"; }}
             >‹</button>
           )}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, maxWidth: "92vw" }}>
@@ -947,7 +774,7 @@ function ScreenshotGallery({ screenshots, appId }) {
               alt={shotCaption(screenshots[lightbox]) || `Screenshot ${lightbox + 1} of ${screenshots.length}`}
               onClick={(e) => e.stopPropagation()} style={{ cursor: "default" }} />
             {shotCaption(screenshots[lightbox]) && (
-              <p style={{ color: T.cyan + "cc", fontSize: 13, textAlign: "center", maxWidth: 600,
+              <p style={{ color: tint(T.cyan, 80), fontSize: 13, textAlign: "center", maxWidth: 600,
                 fontFamily: "'JetBrains Mono', monospace",
                 textShadow: `0 0 6px ${T.accentGlow}`,
               }}>
@@ -961,14 +788,14 @@ function ScreenshotGallery({ screenshots, appId }) {
           {screenshots.length > 1 && (
             <button onClick={(e) => { e.stopPropagation(); next(); }} aria-label="Next screenshot" style={{
               position: "absolute", right: 16, top: "50%", transform: "translateY(-50%)",
-              background: "rgba(0,240,255,0.1)", border: `1px solid ${T.cyan}44`,
+              background: "var(--hover)", border: `1px solid ${tint(T.cyan, 27)}`,
               color: T.cyan, width: 48, height: 48, borderRadius: 3,
               fontSize: 22, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
               textShadow: `0 0 8px ${T.cyan}`, transition: "all .2s",
               boxShadow: `0 0 15px ${T.accentGlow}`,
             }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = T.cyan + "22"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(0,240,255,0.1)"; }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = tint(T.cyan, 13); }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = "var(--hover)"; }}
             >›</button>
           )}
         </div>
@@ -1075,8 +902,8 @@ function SectionHeader({ children, color }) {
     <div style={{
       fontSize: 10, fontWeight: 700, textTransform: "uppercase",
       letterSpacing: ".14em", color: c, marginBottom: 16,
-      fontFamily: "'Orbitron', sans-serif",
-      textShadow: `0 0 6px ${c}44`,
+      fontFamily: "'Inter', sans-serif",
+      textShadow: `0 0 6px ${tint(c, 27)}`,
       display: "flex", alignItems: "center", gap: 10,
     }}>
       <span style={{ width: 16, height: 1, background: c, boxShadow: `0 0 4px ${c}` }} />
@@ -1091,8 +918,8 @@ function StarRating({ rating, size = 14 }) {
       {[1,2,3,4,5].map(s => (
         <span key={s} style={{
           fontSize: size,
-          color: s <= Math.round(rating) ? T.yellow : T.textDim + '44',
-          textShadow: s <= Math.round(rating) ? `0 0 6px ${T.yellow}66` : 'none',
+          color: s <= Math.round(rating) ? T.yellow : tint(T.textDim, 27),
+          textShadow: s <= Math.round(rating) ? `0 0 6px ${tint(T.yellow, 40)}` : 'none',
         }}>★</span>
       ))}
     </span>
@@ -1350,7 +1177,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
     ["UPSTREAM", app.upstreamAuthor || "—"],
     ...(signedPromotionAt(app) == null ? [] : [["LAST PROMOTED", fmtDate(signedPromotionAt(app))]]),
     ["PKG_ID", <code key="p" style={{
-      fontSize: 10, color: T.cyan + "88", wordBreak: "break-all",
+      fontSize: 10, color: tint(T.cyan, 53), wordBreak: "break-all",
       fontFamily: "'JetBrains Mono', monospace",
     }}>{app.packageId}</code>],
   ];
@@ -1360,21 +1187,6 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
     { id: 'faq', label: `FAQ (${faq.length})` },
     { id: 'license', label: app.isOpenSource ? '📖 License' : '📜 License' },
   ];
-
-  const renderBtnStyle = (base, hover) => ({
-    style: {
-      display: "inline-flex", alignItems: "center", gap: 6,
-      padding: "8px 18px", minHeight: 44, flexShrink: 0, borderRadius: 3,
-      border: `1px solid ${base}33`, background: base + "08",
-      color: base, fontSize: 12, fontWeight: 600,
-      cursor: "pointer", transition: "all .2s",
-      fontFamily: "'JetBrains Mono', monospace",
-      letterSpacing: ".05em",
-      textShadow: `0 0 6px ${base}44`,
-    },
-    onMouseEnter: (e) => { e.currentTarget.style.borderColor = base + "77"; e.currentTarget.style.boxShadow = `0 0 15px ${base}44`; },
-    onMouseLeave: (e) => { e.currentTarget.style.borderColor = base + "33"; e.currentTarget.style.boxShadow = "none"; },
-  });
 
   /* ---- OVERVIEW TAB ---- */
   const OverviewTab = () => (
@@ -1441,7 +1253,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
 
         const Tile = ({ title, children }) => (
           <div style={{
-            background: T.bg + 'cc', borderRadius: T.radiusSm,
+            background: tint(T.bg, 80), borderRadius: T.radiusSm,
             border: `1px solid ${T.border}`, padding: 12, minHeight: 96,
             display: 'flex', flexDirection: 'column',
           }}>
@@ -1462,7 +1274,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
               <span style={{
                 fontSize: 10, padding: '3px 10px', borderRadius: 3,
-                border: `1px solid ${tier.fg}66`, color: tier.fg,
+                border: `1px solid ${tint(tier.fg, 40)}`, color: tier.fg,
                 fontFamily: "'JetBrains Mono', monospace",
                 textTransform: 'uppercase', letterSpacing: '.08em', fontWeight: 700,
               }}>{tier.label}</span>
@@ -1477,7 +1289,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
               {A.releaseEntryPda && (
                 <a href={explorer(A.releaseEntryPda)} target="_blank" rel="noopener noreferrer" title={`Release seat ${A.releaseEntryPda}\nSigned ${A.signedAtUnix ? new Date(A.signedAtUnix*1000).toISOString().slice(0,19).replace('T',' ') + ' UTC' : '(no time)'}\nMaster NFT ${A.MasterNftMint || ''}`} style={{
                   fontSize: 10, padding: '3px 10px', borderRadius: 3,
-                  border: `1px solid ${T.green}66`, color: T.green, background: T.green + '11',
+                  border: `1px solid ${tint(T.green, 40)}`, color: T.green, background: tint(T.green, 7),
                   fontFamily: "'JetBrains Mono', monospace", textDecoration: 'none',
                   letterSpacing: '.05em', display: 'inline-flex', alignItems: 'center', gap: 6,
                 }}>
@@ -1488,7 +1300,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
               {caps.pearls[0].hostShell && (
                 <span style={{
                   fontSize: 10, padding: '3px 10px', borderRadius: 3,
-                  border: `1px solid ${T.yellow}66`, color: T.yellow,
+                  border: `1px solid ${tint(T.yellow, 40)}`, color: T.yellow,
                   fontFamily: "'JetBrains Mono', monospace", letterSpacing: '.05em',
                 }}>hosted by {caps.pearls[0].hostShell.label}</span>
               )}
@@ -1571,15 +1383,15 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
                     return (
                       <div key={i} style={{
                         display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap',
-                        paddingLeft: 10, borderLeft: `2px solid ${rc}55`,
+                        paddingLeft: 10, borderLeft: `2px solid ${tint(rc, 33)}`,
                       }}>
                         {c.tag && (
                           <span style={{ fontSize: 9, padding: '1px 5px', borderRadius: 2, border: `1px solid ${T.border}`, color: T.textDim, fontFamily: "'JetBrains Mono', monospace", textTransform: 'uppercase' }}>{c.tag}</span>
                         )}
-                        <span style={{ fontSize: 9, padding: '1px 5px', borderRadius: 2, border: `1px solid ${rc}66`, color: rc, fontFamily: "'JetBrains Mono', monospace", textTransform: 'uppercase' }}>{c.kind}</span>
+                        <span style={{ fontSize: 9, padding: '1px 5px', borderRadius: 2, border: `1px solid ${tint(rc, 40)}`, color: rc, fontFamily: "'JetBrains Mono', monospace", textTransform: 'uppercase' }}>{c.kind}</span>
                         <code style={{ fontSize: 12, color: T.text, fontFamily: "'JetBrains Mono', monospace", fontWeight: 600 }}>{c.name}</code>
                         {roleLabel(c.roleGate) && (
-                          <span style={{ fontSize: 9, padding: '1px 5px', borderRadius: 2, border: `1px solid ${rc}66`, color: rc, fontFamily: "'JetBrains Mono', monospace", textTransform: 'uppercase' }}>{roleLabel(c.roleGate)}</span>
+                          <span style={{ fontSize: 9, padding: '1px 5px', borderRadius: 2, border: `1px solid ${tint(rc, 40)}`, color: rc, fontFamily: "'JetBrains Mono', monospace", textTransform: 'uppercase' }}>{roleLabel(c.roleGate)}</span>
                         )}
                         {c.purpose && <span style={{ fontSize: 12, color: T.textSec, lineHeight: 1.5, flexBasis: '100%', marginTop: 2 }}>{c.purpose}</span>}
                       </div>
@@ -1600,7 +1412,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
                   {grappleRequests.map((r, i) => (
                     <span key={`r-${i}`} title={r.purpose} style={{
                       padding: '4px 10px', borderRadius: 3,
-                      border: `1px solid ${r.required ? T.magenta + '66' : T.border}`,
+                      border: `1px solid ${r.required ? tint(T.magenta, 40) : T.border}`,
                       color: r.required ? T.magenta : T.textSec,
                       fontFamily: "'JetBrains Mono', monospace", fontSize: 11,
                     }}>{r.required ? '◆ ' : '◇ '}{r.interface || r.name}</span>
@@ -1608,7 +1420,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
                   {(caps.companionApps || []).map((aid, i) => (
                     <a key={`c-${i}`} href={`#/app/${aid}`} style={{
                       padding: '4px 10px', borderRadius: 3, color: T.cyan, textDecoration: 'none',
-                      border: `1px solid ${T.cyan}33`, fontFamily: "'JetBrains Mono', monospace", fontSize: 11,
+                      border: `1px solid ${tint(T.cyan, 20)}`, fontFamily: "'JetBrains Mono', monospace", fontSize: 11,
                     }}>{aid.slice(0,8)}…</a>
                   ))}
                 </div>
@@ -1741,12 +1553,12 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
             <div style={{
               display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
               marginBottom: 16, padding: '10px 14px',
-              background: T.cyan + '08', border: `1px solid ${T.cyan}22`,
+              background: tint(T.cyan, 3), border: `1px solid ${tint(T.cyan, 13)}`,
               borderRadius: T.radiusSm,
             }}>
               <span style={{
                 fontSize: 13, fontWeight: 700, color: T.cyan,
-                fontFamily: "'Orbitron', sans-serif",
+                fontFamily: "'Inter', sans-serif",
                 textShadow: `0 0 6px ${T.accentGlow}`,
               }}>v{app.version || app.versionNumber || '\u2014'}</span>
               {app.versionNumber && app.version && (
@@ -1777,7 +1589,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
     <div style={{ maxWidth: 780 }}>
       <div style={{
         padding: 28, background: T.surface, borderRadius: T.radius,
-        border: `1px solid ${app.isOpenSource ? T.green + '33' : T.magenta + '33'}`,
+        border: `1px solid ${app.isOpenSource ? tint(T.green, 20) : tint(T.magenta, 20)}`,
         marginBottom: 20,
         backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
       }}>
@@ -1785,18 +1597,18 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
           <span style={{
             fontSize: 24, width: 44, height: 44, borderRadius: 3,
             display: "flex", alignItems: "center", justifyContent: "center",
-            background: app.isOpenSource ? T.green + '15' : T.magenta + '15',
-            border: `1px solid ${app.isOpenSource ? T.green + '33' : T.magenta + '33'}`,
+            background: app.isOpenSource ? tint(T.green, 8) : tint(T.magenta, 8),
+            border: `1px solid ${app.isOpenSource ? tint(T.green, 20) : tint(T.magenta, 20)}`,
           }}>{app.isOpenSource ? '\ud83d\udd13' : '\ud83d\udd10'}</span>
           <div>
             <div style={{
               fontSize: 20, fontWeight: 800,
               color: app.isOpenSource ? T.green : T.magenta,
-              fontFamily: "'Orbitron', sans-serif",
+              fontFamily: "'Inter', sans-serif",
               textShadow: `0 0 8px ${app.isOpenSource ? T.greenGlow : T.magentaGlow}`,
             }}>{app.isOpenSource ? 'AGPLv3 License' : 'MPL-MEL License'}</div>
             <div style={{ fontSize: 12, color: T.textDim, marginTop: 4, fontFamily: "'JetBrains Mono', monospace" }}>
-              Self-hosted · No subscription · Full data ownership
+              Self-hosted · Full data ownership
             </div>
           </div>
         </div>
@@ -1816,7 +1628,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
         {/* Scrollable license text */}
         <div style={{
           maxHeight: 400, overflowY: 'auto', padding: 20,
-          background: T.bg + 'cc', borderRadius: T.radiusSm,
+          background: tint(T.bg, 80), borderRadius: T.radiusSm,
           border: `1px solid ${T.border}`,
           fontFamily: "'JetBrains Mono', monospace",
           fontSize: 11, lineHeight: 1.8, color: T.textSec,
@@ -1857,8 +1669,8 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
   /* ---- APP DEVELOPMENT TAB (suggestions + bugs, each with voting & comments) ---- */
   const VoteButton = ({ dir, active, count, onClick }) => (
     <button onClick={onClick} style={{
-      background: active ? (dir === 1 ? T.green + '18' : T.magenta + '18') : 'transparent',
-      border: `1px solid ${active ? (dir === 1 ? T.green + '55' : T.magenta + '55') : T.border}`,
+      background: active ? (dir === 1 ? tint(T.green, 9) : tint(T.magenta, 9)) : 'transparent',
+      border: `1px solid ${active ? (dir === 1 ? tint(T.green, 33) : tint(T.magenta, 33)) : T.border}`,
       color: active ? (dir === 1 ? T.green : T.magenta) : T.textDim,
       borderRadius: 3, padding: '4px 10px', cursor: 'pointer',
       fontSize: 12, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace",
@@ -1888,7 +1700,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
           const isOpen = openFaq.has(i);
           return (
             <div key={i} style={{
-              border: `1px solid ${isOpen ? T.cyan + '33' : T.border}`,
+              border: `1px solid ${isOpen ? tint(T.cyan, 20) : T.border}`,
               borderRadius: T.radius, overflow: "hidden", transition: "border-color .2s",
             }}>
               <button onClick={() => toggleFaq(i)} style={{
@@ -1900,7 +1712,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
                 fontFamily: "inherit",
               }}>
                 <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  {item.featured && <span style={{ fontSize: 8, color: T.yellow, textShadow: `0 0 4px ${T.yellow}66` }}>★</span>}
+                  {item.featured && <span style={{ fontSize: 8, color: T.yellow, textShadow: `0 0 4px ${tint(T.yellow, 40)}` }}>★</span>}
                   {item.q}
                 </span>
                 <span style={{
@@ -1930,81 +1742,31 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
 
   return (
     <div style={{ minHeight: "100dvh", animation: "fadeIn .15s ease-out" }}>
-      {/* top bar */}
-      <div style={{
-        position: "sticky", top: 0, zIndex: 200,
-        background: "linear-gradient(135deg, rgba(17,14,36,0.92), rgba(30,20,58,0.88))",
-        backdropFilter: "blur(24px) saturate(1.5)", WebkitBackdropFilter: "blur(24px) saturate(1.5)",
-        borderBottom: `1px solid ${T.purple}20`,
-        boxShadow: "0 4px 30px rgba(17,14,36,0.5), inset 0 -1px 0 rgba(192,132,252,0.08)",
-      }}>
-        <div style={{
-          maxWidth: 1200, margin: "0 auto", padding: "12px 20px",
-          display: "flex", alignItems: "center", gap: 14,
-        }}>
+      <header className="bazaar-head">
+        <div className="market-wrap">
           <button ref={backButton} type="button" aria-label="Back to apps" onClick={onClose}
-              {...renderBtnStyle(T.cyan)}>← BACK</button>
-          <span style={{
-            fontSize: 14, fontWeight: 700, color: T.text,
-            fontFamily: "'Orbitron', sans-serif",
-            letterSpacing: ".03em",
-          }}>{app.name}</span>
+              className="market-return">← Bazaar</button>
+          <strong className="app-crumb">{app.name}</strong>
+          <BillingLink /><ThemeButton />
         </div>
-      </div>
-
-      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 20px 120px" }}>
-        {/* hero */}
-        <div style={{ display: "flex", gap: 24, alignItems: "center", marginBottom: 28, flexWrap: "wrap" }}>
-          <AppIcon app={app} size={160} />
-          <div style={{ flex: 1, minWidth: 200 }}>
-            <h1 style={{
-              fontSize: 28, fontWeight: 800, margin: 0,
-              fontFamily: "'Orbitron', sans-serif",
-              letterSpacing: ".02em",
-              background: `linear-gradient(135deg, ${T.cyan}, ${T.purple}, ${T.magenta})`,
-              WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-              filter: `drop-shadow(0 0 12px ${T.purple}44)`,
-            }}>
-              {app.name}
-            </h1>
-            <p style={{ color: T.textSec, fontSize: 15, margin: "8px 0 0", lineHeight: 1.6 }}>
-              {app.shortDescription || app.summary || ""}
-            </p>
+      </header>
+      <div className="detail-wrap">
+        <div className="app-intro">
+          <AppIcon app={app} size={86} />
+          <div>
+            <h1>{app.name}</h1>
+            <p>{app.shortDescription || app.summary || ""}</p>
           </div>
         </div>
-
         <Price app={app} detail />
         {/* actions */}
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 24 }}>
-          {storeInstall ? <button onClick={() => onInstall(app)} style={{
-              display: "inline-flex", alignItems: "center", gap: 10,
-              padding: "14px 36px", minHeight: 48,
-              background: `linear-gradient(135deg, ${T.cyan}22, ${T.magenta}22)`,
-              border: `1px solid ${T.cyan}66`,
-              color: T.cyan,
-              fontFamily: "'Orbitron', sans-serif",
-              fontWeight: 700, fontSize: 13, letterSpacing: ".1em",
-              textTransform: "uppercase",
-              borderRadius: 3, cursor: "pointer",
-              textShadow: `0 0 10px ${T.accentGlow}`,
-              boxShadow: `0 0 20px ${T.accentGlow}, inset 0 0 20px ${T.cyan}08`,
-              transition: "all .2s ease",
-            }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = T.cyan + "33";
-                e.currentTarget.style.boxShadow = `0 0 40px ${T.accentGlow}, inset 0 0 30px ${T.cyan}11`;
-                e.currentTarget.style.transform = "scale(1.03)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = `linear-gradient(135deg, ${T.cyan}22, ${T.magenta}22)`;
-                e.currentTarget.style.boxShadow = `0 0 20px ${T.accentGlow}, inset 0 0 20px ${T.cyan}08`;
-                e.currentTarget.style.transform = "none";
-              }}
-            ><span style={{ fontSize: 16 }}>↓</span> {storeInstallLabel(app)}</button> : (
+          {storeInstall ? <button className="market-action detail-install" onClick={() => onInstall(app)}>
+            {installText(app)}
+          </button> : (
             <div role="status" style={{
               maxWidth: 560, padding: "12px 16px", borderRadius: 3,
-              background: T.yellow + "0d", border: `1px solid ${T.yellow}44`,
+              background: tint(T.yellow, 5), border: `1px solid ${tint(T.yellow, 27)}`,
               color: T.textSec, fontSize: 12, lineHeight: 1.5,
               fontFamily: "'JetBrains Mono', monospace",
             }}>
@@ -2022,7 +1784,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
               fontFamily: "'JetBrains Mono', monospace",
             }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = T.magenta + "55";
+                e.currentTarget.style.borderColor = tint(T.magenta, 33);
                 e.currentTarget.style.color = T.magenta;
                 e.currentTarget.style.textShadow = `0 0 6px ${T.magentaGlow}`;
               }}
@@ -2043,7 +1805,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
               fontFamily: "'JetBrains Mono', monospace",
             }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = T.green + "55";
+                e.currentTarget.style.borderColor = tint(T.green, 33);
                 e.currentTarget.style.color = T.green;
                 e.currentTarget.style.textShadow = `0 0 6px ${T.greenGlow}`;
               }}
@@ -2064,9 +1826,9 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
               fontFamily: "'JetBrains Mono', monospace",
             }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = T.purple + "55";
+                e.currentTarget.style.borderColor = tint(T.purple, 33);
                 e.currentTarget.style.color = T.purple;
-                e.currentTarget.style.textShadow = `0 0 6px ${T.purple}44`;
+                e.currentTarget.style.textShadow = `0 0 6px ${tint(T.purple, 27)}`;
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.borderColor = T.border;
@@ -2085,7 +1847,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
               background: 'none', border: 'none', padding: 0, cursor: 'pointer',
               fontSize: 14, fontWeight: 700,
               color: app.isOpenSource ? T.green : T.magenta,
-              fontFamily: "'Orbitron', sans-serif",
+              fontFamily: "'Inter', sans-serif",
               textShadow: `0 0 6px ${app.isOpenSource ? T.greenGlow : T.magentaGlow}`,
               textDecoration: 'underline', textUnderlineOffset: 3, textDecorationColor: 'currentcolor',
               transition: 'opacity .2s',
@@ -2115,7 +1877,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
                   <div style={{
                     fontSize: 11, fontWeight: 700,
                     color: b.color === 'yellow' ? T.yellow : T.magenta,
-                    fontFamily: "'Orbitron', sans-serif",
+                    fontFamily: "'Inter', sans-serif",
                     letterSpacing: '.04em',
                   }}>{b.label}</div>
                   <div style={{ fontSize: 11, color: T.textDim, lineHeight: 1.4, marginTop: 2 }}>{b.tip}</div>
@@ -2143,37 +1905,33 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
         </div>
       </div>
 
-      {/* sticky mobile install bar */}
-      {storeInstall && <div className="mobile-sticky-install" style={{
-        position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 300,
-        background: "linear-gradient(135deg, rgba(17,14,36,0.96), rgba(30,20,58,0.94))",
-        backdropFilter: "blur(20px) saturate(1.4)", WebkitBackdropFilter: "blur(20px) saturate(1.4)",
-        borderTop: `1px solid ${T.purple}30`,
-        boxShadow: `0 -4px 30px rgba(17,14,36,0.6)`,
-        padding: "12px 20px",
-        display: "none",
-      }}>
-        <div style={{ maxWidth: 1200, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: T.text, fontFamily: "'Orbitron', sans-serif", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{app.name}</div>
-          </div>
-          <button onClick={() => onInstall(app)} style={{
-            display: "inline-flex", alignItems: "center", gap: 8,
-            padding: "12px 28px", minHeight: 48,
-            background: `linear-gradient(135deg, ${T.cyan}33, ${T.magenta}22)`,
-            border: `1px solid ${T.cyan}66`, color: T.cyan,
-            fontFamily: "'Orbitron', sans-serif", fontWeight: 700, fontSize: 13,
-            letterSpacing: ".1em", textTransform: "uppercase",
-            borderRadius: 3, cursor: "pointer",
-            textShadow: `0 0 10px ${T.accentGlow}`,
-            boxShadow: `0 0 20px ${T.accentGlow}`,
-          }}>↓ {storeInstallLabel(app)}</button>
-        </div>
+      {storeInstall && <div className="mobile-sticky-install">
+        <strong>{app.name}</strong>
+        <button className="market-action" onClick={() => onInstall(app)}>{installText(app)}</button>
       </div>}
     </div>
   );
 }
 /* ─── Main App ─────────────────────────────────────────────────────────────── */
+
+function ThemeButton() {
+  const [dark, setDark] = useState(document.documentElement.dataset.theme === "dark");
+  const text = dark ? "Switch to light theme" : "Switch to dark theme";
+  return <button className="theme-toggle" type="button" title={text} aria-label={text} onClick={() => {
+    const theme = dark ? "light" : "dark";
+    setTheme(theme);
+    setDark(!dark);
+    const url = new URL(location.href);
+    url.searchParams.set("theme", theme);
+    history.replaceState(history.state, "", url);
+  }}>
+    <svg aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor"
+        strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+      {dark ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></> :
+        <path d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/>}
+    </svg>
+  </button>;
+}
 
 function App() {
   const [apps, setApps] = useState([]);
@@ -2279,7 +2037,14 @@ function App() {
   }, [selectedId, query, category]);
 
   const onInstall = useCallback((app) => {
-    if (canStoreInstall(app)) setInstallModalApp(app);
+    if (!canStoreInstall(app)) return;
+    if (import.meta.env?.VITE_DEVELOPMENT_PROFILE === "melusina-remote-development-v1") {
+      const url = developmentInstallUrl(app, import.meta.env.VITE_DEVELOPMENT_PROFILE, location.origin);
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
+      else setAppNotFound(app.name);
+      return;
+    }
+    setInstallModalApp(app);
   }, []);
 
   const families = useMemo(() => SUITES.filter(s => suiteIds[s.id]?.every(id =>
@@ -2336,116 +2101,32 @@ function App() {
     <>
       <style>{CSS}</style>
 
-      {/* header */}
-      <header style={{
-        position: "sticky", top: 0, zIndex: 200,
-        background: "linear-gradient(135deg, rgba(17,14,36,0.92), rgba(30,20,58,0.88))",
-        backdropFilter: "blur(24px) saturate(1.5)",
-        WebkitBackdropFilter: "blur(24px) saturate(1.5)",
-        borderBottom: `1px solid ${T.purple}20`,
-        boxShadow: "0 4px 30px rgba(17,14,36,0.5), inset 0 -1px 0 rgba(192,132,252,0.08)",
-      }}>
-        <div style={{
-          maxWidth: 1440, margin: "0 auto", padding: "12px 24px",
-          display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
-        }}>
-          {/* Logo */}
-          <div className="market-brand">
-            <img src={LOGO_URL} alt="Melusina" style={{
-              width: 36, height: 36, borderRadius: 3,
-              filter: `drop-shadow(0 0 8px ${T.cyan}88) drop-shadow(0 0 20px ${T.accentGlow})`,
-              animation: "flicker 4s ease-in-out infinite",
-            }} />
-            <h1 style={{
-              fontSize: 16, fontWeight: 800, letterSpacing: ".05em",
-              fontFamily: "'Orbitron', sans-serif",
-              margin: 0, lineHeight: 1,
-            }}>
-              <span className="neon-text" style={{ animation: "flicker 4s ease-in-out infinite" }}>
-                MELUSINA
-              </span>
-              <span style={{
-                color: T.textDim, fontWeight: 400, marginLeft: 8, fontSize: 11,
-                fontFamily: "'JetBrains Mono', monospace",
-                letterSpacing: ".12em", textTransform: "uppercase",
-              }}>
-                APP BAZAAR
-              </span>
-            </h1>
-            {/* Get Melusina CTA */}
-            <button onClick={() => setShowGetMelusina(true)} style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '8px 16px', borderRadius: 3,
-              background: `linear-gradient(135deg, ${T.green}18, ${T.cyan}12)`,
-              border: `1px solid ${T.green}55`,
-              color: T.green, fontSize: 10, fontWeight: 700,
-              fontFamily: "'Orbitron', sans-serif", letterSpacing: '.06em',
-              cursor: 'pointer', transition: 'all .2s', whiteSpace: 'nowrap',
-              textShadow: `0 0 6px ${T.greenGlow}`,
-            }}
-              onMouseEnter={(e) => { e.currentTarget.style.boxShadow = `0 0 15px ${T.greenGlow}`; e.currentTarget.style.borderColor = T.green + '88'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.borderColor = T.green + '55'; }}
-            >GET MELUSINA</button>
-          </div>
-
-          {/* Search */}
-          <div className="market-search">
-            <span style={{
-              position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)",
-              fontSize: 13, color: T.cyan + "66", pointerEvents: "none",
-              fontFamily: "'JetBrains Mono', monospace",
-            }}>⌕</span>
+      <header className="bazaar-head">
+        <div className="market-wrap">
+          <h1 className="market-brand">
+            <img src={LOGO_URL} alt="" width="32" height="32" />
+            <span>{alphaStore ? "PEARL BAY 🇱🇺" : "Melusina"}</span>App Bazaar
+          </h1>
+          <label className="market-search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
             <input type="search" aria-label="Search apps" placeholder="Find apps or suites" value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                window.scrollTo(0, 0);
-              }}
-              style={{
-                width: "100%", padding: "10px 14px 10px 34px",
-                background: "rgba(192,132,252,0.06)",
-                border: `1px solid ${T.purple}22`, borderRadius: T.radiusSm, color: T.text,
-                fontSize: 13, outline: "none", transition: "all .2s",
-                fontFamily: "'JetBrains Mono', monospace",
-              }}
-              onFocus={(e) => {
-                e.target.style.borderColor = T.cyan + "66";
-                e.target.style.boxShadow = `0 0 15px ${T.accentGlow}`;
-              }}
-              onBlur={(e) => {
-                e.target.style.borderColor = T.cyan + "22";
-                e.target.style.boxShadow = "none";
-              }}
-            />
-          </div>
+              onChange={e => { setQuery(e.target.value); window.scrollTo(0, 0); }} />
+          </label>
+          <BillingLink />
+          {alphaStore ? <a href={ALPHA_SHELL + "/apps"} className="shell-link">My apps ↗</a> :
+            <button type="button" className="market-action" onClick={() => setShowGetMelusina(true)}>Get Melusina</button>}
+          <ThemeButton />
         </div>
       </header>
-
-      {/* categories */}
-      <div style={{ maxWidth: 1440, margin: "0 auto", padding: "18px 24px 0" }}>
-        <div className="cat-scroll" role="group" aria-label="App categories" style={{
-          display: "flex", gap: 8, overflowX: "auto", paddingBottom: 6,
-          WebkitOverflowScrolling: "touch",
-        }}>
-          {categories.map((c) => {
-            const active = category === c;
-            return (
-              <button key={c} aria-pressed={active} onClick={() => setCategory(c)}
-                className={c === "All" || c === "Suites" ? "catalog-primary-filter" : "catalog-extra-filter"} style={{
-                padding: "8px 20px", borderRadius: T.radiusSm,
-                border: `1px solid ${active ? T.cyan + "55" : T.purple + "18"}`,
-                background: active
-                  ? `linear-gradient(135deg, ${T.cyan}18, ${T.purple}15)`
-                  : "rgba(192,132,252,0.04)",
-                color: active ? T.cyan : T.textSec,
-                fontSize: 11, fontWeight: 600, cursor: "pointer",
-                whiteSpace: "nowrap", transition: "all .25s", flexShrink: 0,
-                fontFamily: "'JetBrains Mono', monospace",
-                letterSpacing: ".06em", textTransform: "uppercase",
-                boxShadow: active ? `0 0 15px ${T.accentGlow}` : "none",
-                textShadow: active ? `0 0 8px ${T.accentGlow}` : "none",
-              }}>{c}</button>
-            );
-          })}
+      <div className="market-wrap market-catalog">
+        <div className="cat-scroll" role="group" aria-label="App categories">
+          {categories.map(c =>
+            <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)}
+              className={c === "All" || c === "Suites" ? "catalog-primary-filter" : "catalog-extra-filter"}>
+              {c}
+            </button>
+          )}
           <select className="category-select" aria-label="Filter by category"
             value={category === "All" || category === "Suites" ? "" : category}
             onChange={(event) => setCategory(event.target.value)}>
@@ -2455,6 +2136,8 @@ function App() {
             )}
           </select>
         </div>
+        {catalogState === "ready" && <MarketPrices apps={publicApps} onSelect={onSelect}
+          icon={AppIcon} filtering={!!query.trim() || category !== "All"} />}
         {families.length > 0 && !query.trim() && (category === "All" || category === "Suites") && (
           <nav className="suite-shortcuts" aria-label="Browse app suites">
             {families.map(family => (
@@ -2474,12 +2157,14 @@ function App() {
       </div>
 
       {/* grid */}
-      <main style={{ maxWidth: 1440, margin: "0 auto", padding: "20px 24px 80px" }}>
+      <main className="market-wrap market-list">
+        {alphaStore && category === "All" && !query.trim() &&
+          <a className="appstall-link" href={ALPHA_SHELL + "/appstalls"}>Open AppStall ↗</a>}
         {appNotFound && (
           <div role="status" style={{
             margin: "0 0 16px", padding: "12px 16px",
-            background: T.yellow + '12',
-            border: `1px solid ${T.yellow}55`,
+            background: tint(T.yellow, 7),
+            border: `1px solid ${tint(T.yellow, 33)}`,
             borderRadius: T.radiusSm,
             display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
             fontFamily: "'JetBrains Mono', monospace",
@@ -2496,20 +2181,18 @@ function App() {
           display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20
         }}>
           <span id="catalog-summary" tabIndex={-1} role="status" style={{
-            fontSize: 11, color: T.textDim,
-            fontFamily: "'JetBrains Mono', monospace",
-            letterSpacing: ".06em",
+            fontSize: 15, color: T.text, fontWeight: 600,
           }}>
             {catalogState === "ready" ? (
               <>
-                <span style={{ color: T.cyan + "aa" }}>{filtered.length}</span>
+                <span style={{ color: T.cyan }}>{filtered.length}</span>
                 {" "}app{filtered.length !== 1 ? "s" : ""}
-                {category !== "All" && <> in <span style={{ color: T.magenta + "aa" }}>{category}</span></>}
+                {category !== "All" && <> in <span style={{ color: T.magenta }}>{category}</span></>}
               </>
             ) : catalogState === "loading" ? (
-              <span style={{ color: T.cyan + "aa" }}>loading catalog…</span>
+              <span style={{ color: T.cyan }}>loading catalog…</span>
             ) : (
-              <span style={{ color: T.magenta + "aa" }}>catalog unavailable</span>
+              <span style={{ color: T.magenta }}>catalog unavailable</span>
             )}
           </span>
           {(query.trim() || category !== "All") && (
@@ -2529,8 +2212,8 @@ function App() {
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="app-card-skeleton" style={{
                 height: 208, borderRadius: 3,
-                border: `1px solid ${T.cyan}22`,
-                background: `linear-gradient(135deg, ${T.cyan}0c, ${T.magenta}08)`,
+                border: `1px solid ${tint(T.cyan, 13)}`,
+                background: `linear-gradient(135deg, ${tint(T.cyan, 5)}, ${tint(T.magenta, 3)})`,
                 animationDelay: `${i * 80}ms`,
               }} />
             ))}
@@ -2539,12 +2222,12 @@ function App() {
           <div style={{ textAlign: "center", padding: "80px 20px", color: T.textDim }}>
             <div style={{
               fontSize: 56, marginBottom: 16, opacity: .35, color: T.magenta,
-              textShadow: `0 0 20px ${T.magenta}55`,
-              fontFamily: "'Orbitron', sans-serif",
+              textShadow: `0 0 20px ${tint(T.magenta, 33)}`,
+              fontFamily: "'Inter', sans-serif",
             }}>⚠</div>
             <p style={{
               fontSize: 14, fontWeight: 700, color: T.textSec,
-              fontFamily: "'Orbitron', sans-serif", letterSpacing: ".1em",
+              fontFamily: "'Inter', sans-serif", letterSpacing: ".1em",
             }}>CATALOG UNAVAILABLE</p>
             <p style={{
               fontSize: 12, marginTop: 8, color: T.textDim,
@@ -2585,13 +2268,6 @@ function App() {
         )}
       </main>
 
-      {/* bottom sunset glow */}
-      <div style={{
-        position: "fixed", bottom: 0, left: 0, right: 0, height: 3,
-        background: `linear-gradient(90deg, transparent, ${T.peach}44, ${T.magenta}55, ${T.purple}44, ${T.cyan}33, transparent)`,
-        pointerEvents: "none",
-        boxShadow: `0 0 20px ${T.magenta}22, 0 0 40px ${T.purple}11`,
-      }} />
       {installModalApp && <InstallModal app={installModalApp} onClose={() => setInstallModalApp(null)} />}
       {showGetMelusina && <GetMelusinaModal onClose={() => setShowGetMelusina(false)} />}
     </>
@@ -2615,13 +2291,13 @@ class RootErrorBoundary extends React.Component {
         <div style={{
           minHeight: '100dvh',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'linear-gradient(170deg, #0e0b1f 0%, #1a1040 50%, #110e24 100%)',
+          background: T.bg,
           padding: '24px',
         }}>
           <div role="alert" style={{
             maxWidth: 560, width: '100%',
-            background: 'rgba(22,16,48,0.9)',
-            border: `1px solid ${T.magenta}55`,
+            background: T.surface,
+            border: `1px solid ${tint(T.magenta, 33)}`,
             borderRadius: T.radius,
             padding: '32px 28px',
             boxShadow: `0 0 40px ${T.magentaGlow}`,
@@ -2630,7 +2306,7 @@ class RootErrorBoundary extends React.Component {
           }}>
             <h1 style={{
               fontSize: 18, fontWeight: 800, color: T.magenta,
-              fontFamily: "'Orbitron', sans-serif",
+              fontFamily: "'Inter', sans-serif",
               textShadow: `0 0 8px ${T.magentaGlow}`,
               marginTop: 0, marginBottom: 12, letterSpacing: '.04em',
             }}>The bazaar hit a snag</h1>
@@ -2649,10 +2325,10 @@ class RootErrorBoundary extends React.Component {
             }}>{String(this.state.error && (this.state.error.message || this.state.error))}</pre>
             <button onClick={() => window.location.reload()} style={{
               padding: '12px 22px', borderRadius: T.radiusSm,
-              background: `linear-gradient(135deg, ${T.cyan}22, ${T.magenta}15)`,
-              border: `1px solid ${T.cyan}55`,
+              background: `linear-gradient(135deg, ${tint(T.cyan, 13)}, ${tint(T.magenta, 8)})`,
+              border: `1px solid ${tint(T.cyan, 33)}`,
               color: T.cyan, fontSize: 12, fontWeight: 700,
-              fontFamily: "'Orbitron', sans-serif",
+              fontFamily: "'Inter', sans-serif",
               letterSpacing: '.08em', textTransform: 'uppercase',
               cursor: 'pointer', textShadow: `0 0 8px ${T.accentGlow}`,
             }}>Reload page</button>
@@ -2665,5 +2341,5 @@ class RootErrorBoundary extends React.Component {
 }
 
 createRoot(document.getElementById("root")).render(
-  <RootErrorBoundary><App /></RootErrorBoundary>
+  <RootErrorBoundary><PriceBook><App /></PriceBook></RootErrorBoundary>
 );

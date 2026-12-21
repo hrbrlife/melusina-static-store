@@ -21,3 +21,35 @@ export function priceSummary(rows, feeBps) {
   });
   return { title, terms, plans, lagoon };
 }
+
+// A missing, partial or stale response must never appear as a free catalog.
+// The revision checks consistency with the publisher's format. Only the Shell
+// can quote or confirm a payment.
+export async function validateBook(book) {
+  const { revision, ...data } = book;
+  if (data.schema !== "alpha-mlsna-1" || data.network !== "synthetic" ||
+      !Number.isSafeInteger(data.feeBps) || data.feeBps < 0 || data.feeBps > 2500 ||
+      !Number.isSafeInteger(data.freeAllowance) || data.freeAllowance <= 0 ||
+      !Array.isArray(data.offers) || !data.offers.length) return false;
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  const result = await crypto.subtle.digest("SHA-256", bytes);
+  const digest = Array.from(new Uint8Array(result), n => n.toString(16).padStart(2, "0")).join("");
+  return digest === revision && data.offers.every(row =>
+    row && typeof row.appId === "string" && Number.isSafeInteger(row.amount) && row.amount > 0 &&
+    ["lagoon", "app", "pearl"].includes(row.scope) && ["once", "year", "month"].includes(row.term));
+}
+
+export function previewPrice(rows) {
+  if (!rows.length) return { title: "Free Pearls" };
+  const { scope, free, trial } = rows[0];
+  if (scope === "lagoon") {
+    const monthly = rows.filter(r => r.term === "month");
+    const choices = monthly.length ? monthly : rows;
+    const lowest = choices.reduce((a, b) => a.amount < b.amount ? a : b);
+    return { title: "Free plan", terms: "Paid plans from " + priceText(lowest) };
+  }
+  const title = [free && (free + " free " + (free === 1 ? "Pearl" : "Pearls")),
+    trial && (trial + "-day trial")].filter(Boolean).join(" · ");
+  return { title, terms: rows.map(row => priceText(row)).join(" or "),
+    scope: scope === "app" ? "Whole app" : "Per extra Pearl" };
+}

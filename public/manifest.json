@@ -1,13 +1,13 @@
 {
   "name": "Melusina App Bazaar",
   "short_name": "Melusina",
-  "description": "Cyberpunk app bazaar for Melusina Sandstorm",
+  "description": "Browse apps, compare plans and install suites",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "theme_color": "#07070d",
-  "background_color": "#07070d",
+  "theme_color": "#f5f9fc",
+  "background_color": "#f5f9fc",
   "categories": ["utilities", "productivity"],
   "icons": [
     {

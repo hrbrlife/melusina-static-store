@@ -409,6 +409,13 @@ body::after{
 .cat-scroll button{min-height:44px}
 .cat-scroll{flex-wrap:wrap}
 .category-select{display:none}
+.catalog-empty{margin:24px auto;text-align:center;max-width:480px;color:${T.textSec}}
+.catalog-empty h2{color:${T.text};font-size:20px;margin:0 0 8px}
+.catalog-empty p{font-size:15px;line-height:1.5;margin:0 0 20px}
+.catalog-empty div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.catalog-empty button{font:600 14px system-ui;min-height:44px;padding:8px 14px;color:${T.cyan};background:${T.bgAlt};border:1px solid ${T.cyan}88;border-radius:8px;cursor:pointer}
+.catalog-empty button:first-child{background:${T.cyan};color:${T.bg}}
+.catalog-empty button:focus-visible{outline:2px solid ${T.cyan};outline-offset:3px}
 @media(max-width:900px){
   .cat-scroll{flex-wrap:nowrap}
   .cat-scroll button.catalog-extra-filter{display:none}
@@ -2555,23 +2562,22 @@ function App() {
             ))}
           </div>
         ) : (
-          <div style={{ textAlign: "center", padding: "80px 20px", color: T.textDim }}>
-            <div style={{
-              fontSize: 56, marginBottom: 16, opacity: .3,
-              color: T.cyan,
-              textShadow: `0 0 20px ${T.accentGlow}`,
-              fontFamily: "'Orbitron', sans-serif",
-            }}>∅</div>
-            <p style={{
-              fontSize: 14, fontWeight: 700, color: T.textSec,
-              fontFamily: "'Orbitron', sans-serif",
-              letterSpacing: ".1em",
-            }}>NO RESULTS</p>
-            <p style={{
-              fontSize: 12, marginTop: 8, color: T.textDim,
-              fontFamily: "'JetBrains Mono', monospace",
-            }}>try a different search or category</p>
-          </div>
+          <section className="catalog-empty" aria-label="Search suggestions">
+            <h2>{category === "All" ? "No matching apps" : `No matches in ${category}`}</h2>
+            <p>Try a different name or describe what you want to do.</p>
+            {query.trim() && category !== "All" && (
+              <div>
+                <button type="button" onClick={() => {
+                  setQuery("");
+                  requestAnimationFrame(() => document.getElementById("catalog-summary")?.focus());
+                }}>{category === "Suites" ? "Clear search and show suites" : `Show all in ${category}`}</button>
+                <button type="button" onClick={() => {
+                  setCategory("All");
+                  requestAnimationFrame(() => document.getElementById("catalog-summary")?.focus());
+                }}>Search all apps</button>
+              </div>
+            )}
+          </section>
         )}
       </main>
 

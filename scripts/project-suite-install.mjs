@@ -54,6 +54,8 @@ projectBlock(".suite-shortcuts{display:grid;", ".bureau-suite header img{", ".bu
 projectBlock("function AppSuite(", "function AppCard(");
 projectBlock("  const families = useMemo(", "  const selectedApp =", "  const categories = useMemo(");
 projectBlock("      {/* categories */}", "      {/* grid */}");
+projectBlock('          <section className="catalog-empty"', '      </main>',
+  '          <div style={{ textAlign: "center", padding: "80px 20px", color: T.textDim }}>\n            <div style={{\n              fontSize: 56, marginBottom: 16, opacity: .3,');
 projectBlock("          <span id=\"catalog-summary\"", '        {catalogState === "loading" ? (',
   '          <span style={{\n            fontSize: 11, color: T.textDim,\n            fontFamily: "\'JetBrains Mono\', monospace",\n            letterSpacing: ".06em",');
 projectBlock('            <input type="search" aria-label="Search apps"', '              style={{');

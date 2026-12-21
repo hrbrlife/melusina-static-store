@@ -1,6 +1,6 @@
 {
   "network": "synthetic",
-  "feeBps": 500,
+  "feeBps": 1000,
   "freeAllowance": "1",
   "apps": [
     {

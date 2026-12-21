@@ -11,4 +11,4 @@ node --test src/price.test.mjs
 
 Review the generated revision. Deploy the same artifact as the Shell operator's root-owned `/var/sandstorm/development/mlsna.json` and as the Bazaar public asset `/assets/alpha-mlsna.json`. Restart only the Alpha frontend to pick up a new book. Compare both artifacts before making the public link visible. Changing a published scope requires a separate plan for existing customers. Keep stable IDs. The Store only displays the published offers. The authenticated Shell calculates the quote, checks the revision again at confirmation and records the receipt.
 
-The service fee is in basis points. The default 500 means 5% for test SOL and test cards. An MLSNA payment carries no conversion fee. A checkout pauses for explicit confirmation in CyberTeller test mode. No live Stripe session is created.
+The service fee is in basis points. The Alpha setting of 1,000 means 10% for test SOL and test cards. An MLSNA payment carries no conversion fee. A checkout pauses for explicit confirmation in CyberTeller test mode. No live Stripe session is created.

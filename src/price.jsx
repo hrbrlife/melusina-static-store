@@ -1,3 +1,4 @@
+import { priceSummary } from "./price-summary.mjs";
 import React, { useEffect, useState } from "react";
 
 let published;
@@ -11,9 +12,6 @@ function load() {
   return published;
 }
 
-const format = o => (o.amount / 1000).toLocaleString(undefined, { maximumFractionDigits: 3 }) + " MLSNA " +
-  ({ month: "/ month", year: "/ year", once: "once" })[o.term];
-
 export function Price({ app, detail = false }) {
   const [book, setBook] = useState(null);
   useEffect(() => {
@@ -23,21 +21,31 @@ export function Price({ app, detail = false }) {
     return () => { active = false; };
   }, []);
   const rows = book?.offers.filter(o => o.appId === app.appId);
-  if (!rows?.length) return null;
-  const { free, trial, scope } = rows[0];
-  const lagoon = scope === "lagoon";
-  const label = lagoon ? "Free + 3 plans" :
-    [free ? free + " free Pearls" : "", trial ? trial + "-day trial" : "", "Per " +
-      (scope === "app" ? "app" : "Pearl")].filter(Boolean).join(" · ");
-  if (!detail) return <div style={{ fontSize: 13, lineHeight: 1.5, color: "#75e3ef", marginTop: 6 }}>{label}</div>;
-  const plans = [...new Set(rows.map(o => o.name))];
-  return <section aria-label="Pricing" style={{ maxWidth: 680, padding: "16px 18px", color: "#dcebf7",
+  if (!book) return null;
+  if (!rows?.length) return detail ?
+    <p style={{ color: "#b1d6e0", fontSize: 14 }}>No per-Pearl charge on Alpha.</p> : null;
+  const { title, terms, plans, lagoon } = priceSummary(rows, book.feeBps);
+  if (!detail) return <div data-price-for={app.appId}
+      style={{ fontSize: 13, lineHeight: 1.5, color: "#8de9ef", margin: "4px 0 8px", paddingInline: 10 }}>
+    {terms && <div style={{ color: "#bad5df" }}>{terms}</div>}
+    {!lagoon && <div><strong>{title}</strong> · {plans[0].base}</div>}
+  </div>;
+  return <section aria-label="Pricing" style={{ maxWidth: 700, padding: "16px 18px", color: "#dcebf7",
     marginBottom: 20, background: "#142132", border: "1px solid #335368", borderRadius: 12, lineHeight: 1.6 }}>
-    <strong>{label}</strong>
-    {plans.map(name => <div key={name}>{lagoon ? name + " · " : ""}
-      {rows.filter(o => o.name === name).map(format).join(" or ")}</div>)}
-    <p style={{ fontSize: 14, marginBottom: 8 }}>Alpha test funds · {book.feeBps / 100}% fee for cards and SOL.
-      Installation is free. Purchases and renewals need your confirmation.</p>
+    <strong style={{ color: "#8de9ef" }}>{title}</strong>
+    {terms && <div style={{ fontSize: 14 }}>{terms}</div>}
+    {plans.map(plan => <div key={plan.name} style={{ marginTop: 10 }}>
+      {lagoon && <strong>{plan.name}</strong>}
+      <div style={{ fontWeight: 600 }}>{plan.base}</div>
+      {book.feeBps > 0 && <div style={{ color: "#b1c7d9", fontSize: 14 }}>
+        Card or SOL including {book.feeBps / 100}% · {plan.card}
+      </div>}
+    </div>)}
+    <p style={{ fontSize: 14, marginBottom: 4 }}>
+      {lagoon ? "The plan covers inference across your account. Creating a Pearl is free." :
+        rows[0].scope === "app" ? "One licence covers all your Pearls in this app." :
+          "Each purchase covers one Pearl."} Installation is free. Alpha uses test funds.
+    </p>
     <a target="_blank" rel="noopener noreferrer" style={{ color: "#79eaff", display: "inline-flex",
       minHeight: 44, alignItems: "center", fontWeight: 700 }}
       href={"https://alpha.pbay.lu/account?offer=" + encodeURIComponent(app.appId) + "#services"}>

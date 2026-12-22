@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { compile } from "../scripts/publish-prices.mjs";
 
 const source = JSON.parse(readFileSync(new URL("../pricing/alpha.json", import.meta.url)));
-const catalog = { apps: source.apps.map(({ appId, name }) => ({ appId, name })) };
+const catalog = { apps: [...source.apps, source.resources[0]].map(({ appId, name }) => ({ appId, name })) };
 test("stable published units, scope and revision", () => {
   const result = compile(source, catalog);
   assert.equal(result.offers.length, 10);
@@ -67,4 +67,23 @@ test("explicit Shell theme wins over a saved Bazaar choice and system default", 
   assert.equal(chooseTheme("other", "dark", false), "dark");
   assert.equal(chooseTheme("", "other", false), "light");
   assert.equal(chooseTheme(null, null, true), "dark");
+});
+
+test("Vintage prices bind both workloads to the published app and revision", async () => {
+  const book = compile(source, catalog);
+  assert.deepEqual(book.resources.map(r => [r.workload, r.amount, r.included]),
+    [["browser", 7, 10], ["desktop", 11, 5]]);
+  assert.ok(await validateBook(book));
+  const edited = structuredClone(book);
+  edited.resources[1].amount++;
+  assert.equal(await validateBook(edited), false);
+  for (const change of [{ appId: source.apps[0].appId }, { name: "Other" }, { included: -1 },
+    { workload: "browser" }, { workload: "unknown" }, { perMinute: "0.0001" }]) {
+    const bad = structuredClone(source);
+    Object.assign(bad.resources[1], change);
+    assert.throws(() => compile(bad, catalog));
+  }
+  const older = compile({ ...source, resources: undefined }, catalog);
+  assert.ok(await validateBook(older));
+  assert.notEqual(older.revision, book.revision);
 });

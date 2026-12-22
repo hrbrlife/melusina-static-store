@@ -31,6 +31,15 @@ export async function validateBook(book) {
       !Number.isSafeInteger(data.feeBps) || data.feeBps < 0 || data.feeBps > 2500 ||
       !Number.isSafeInteger(data.freeAllowance) || data.freeAllowance <= 0 ||
       !Array.isArray(data.offers) || !data.offers.length) return false;
+  if (data.resources !== undefined) {
+    const kinds = new Set(["browser", "desktop"]);
+    if (!Array.isArray(data.resources) || data.resources.length !== 2 ||
+      data.resources.some(r => !r || r.appId !== "yea96s13pj9d7ugxzjuc8447u0ar42drx8ty8vcy61zw130c1ueh" ||
+        r.name !== "Vintage" || !kinds.delete(r.workload) ||
+        !Number.isSafeInteger(r.amount) || r.amount < 1 || r.amount > 1000 ||
+        !Number.isSafeInteger(r.included) || r.included < 0 || r.included > 1440 ||
+        data.offers.some(o => o?.appId === r.appId))) return false;
+  }
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   const result = await crypto.subtle.digest("SHA-256", bytes);
   const digest = Array.from(new Uint8Array(result), n => n.toString(16).padStart(2, "0")).join("");

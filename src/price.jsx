@@ -66,7 +66,8 @@ export function MarketPrices({ apps, onSelect, icon: Icon, filtering }) {
   if (!book) return <PriceState />;
   if (filtering) return <p className="market-note">Free installation · Test MLSNA prices
     {book.feeBps > 0 && <> · Card or SOL adds {book.feeBps / 100}%</>}</p>;
-  const featured = apps.filter(a => book.offers.some(o => o.appId === a.appId));
+  const paid = new Set([...book.offers, ...(book.resources || [])].map(o => o.appId));
+  const featured = apps.filter(a => paid.has(a.appId));
   if (!featured.length) return null;
   return <section className="market-prices" aria-label="Prices and plans">
     <div className="price-heading">
@@ -89,6 +90,28 @@ export function Price({ app, detail = false, summary = false }) {
   if (!alphaStore) return null;
   if (!book) return detail ? <PriceState /> : null;
   const rows = book.offers.filter(o => o.appId === app.appId);
+  const resources = book.resources?.filter(r => r.appId === app.appId);
+  if (resources?.length) {
+    const label = r => r.workload === "browser" ? "Browser" : "Dev desktop";
+    if (!detail) return <span className="price-line has-plans" data-price-for={summary ? undefined : app.appId}>
+      <span>Free Pearls · Metered sessions</span>
+      {resources.map(r => <span key={r.workload}>{label(r)} · {units(60 * r.amount)} MLSNA/h</span>)}
+    </span>;
+    return <section aria-label="Pricing" className="app-pricing">
+      <div className="price-heading"><h2>Vintage sessions</h2><span>Free Pearls · Usage per account</span></div>
+      <div className="price-table">{resources.map(r => <div key={r.workload} className="rate">
+        <div><strong>{label(r)}</strong><small>{r.included} minutes included each month</small></div>
+        <div><small>Per active minute</small><strong>{units(r.amount)} MLSNA</strong></div>
+        <div><small>60 paid minutes</small><strong>{units(60 * r.amount)} MLSNA</strong></div>
+      </div>)}</div>
+      <div className="price-foot">
+        <p>Shared viewers count once. Startup is free. Spending starts only when you set a limit for a Pearl.
+          Alpha covers any time above your limit. Card or SOL adds {book.feeBps / 100}% when funding your account.</p>
+        <a target="_blank" rel="noopener noreferrer" className="market-action"
+            href={billing + "?offer=" + encodeURIComponent(app.appId) + "#services"}>Manage resources ↗</a>
+      </div>
+    </section>;
+  }
   const preview = previewPrice(rows);
   if (!detail) return <span className={"price-line" + (rows.length ? " has-plans" : "")}
       data-price-for={summary ? undefined : app.appId}>

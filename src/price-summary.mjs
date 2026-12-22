@@ -1,3 +1,30 @@
+import { accountPolicy } from "./account-pricing.mjs";
+
+// The Alpha book uses milli-MLSNA for license and account prices and euro
+// millionths for token previews. Keep the two units separate.
+export function euros(amount, scale = 1000) {
+  const value = amount / scale;
+  return "€" + value.toLocaleString(undefined, {
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 6,
+  });
+}
+
+export function gigabytes(mb) {
+  return (mb / 1000).toLocaleString() + " GB";
+}
+
+// A storage pack is billed as a single purchase, rounded up to milli-MLSNA.
+export function storagePackPrice(account, plan) {
+  return Math.ceil(account.storagePrice * (10000 - plan.discountBps) / 10000);
+}
+
+// Display the underlying rate. Only the Shell rounds cumulative paid time
+// up to the nearest milli-MLSNA, never each individual minute.
+export function runtimePrice(amount, minutes, runtimeBps = 0) {
+  const rate = amount * minutes * (10000 - runtimeBps) / 10000000;
+  return rate.toLocaleString(undefined, { maximumFractionDigits: minutes === 60 ? 4 : 7 });
+}
+
 // Prices arrive in milli-MLSNA. Round the service fee up once, just as the Shell does.
 export function priceText(row, feeBps = 0) {
   const total = (row.amount + Math.ceil(row.amount * feeBps / 10000)) / 1000;
@@ -26,20 +53,44 @@ export function priceSummary(rows, feeBps) {
 // The revision checks consistency with the publisher's format. Only the Shell
 // can quote or confirm a payment.
 export async function validateBook(book) {
+  if (!book || typeof book !== "object") return false;
   const { revision, ...data } = book;
   if (data.schema !== "alpha-mlsna-1" || data.network !== "synthetic" ||
       !Number.isSafeInteger(data.feeBps) || data.feeBps < 0 || data.feeBps > 2500 ||
       !Number.isSafeInteger(data.freeAllowance) || data.freeAllowance < 0 ||
       !Array.isArray(data.offers) || !data.offers.length) return false;
+  if (data.account !== undefined) {
+    // Account storage replaces Vintage's daily meter. Never present both.
+    if (!data.hosted || data.resources?.length !== 2 || data.freeAllowance !== 0) return false;
+    try {
+      accountPolicy(data.account, ok => { if (!ok) throw new Error("Invalid account prices"); });
+    } catch { return false; }
+  }
   if (data.hosted) {
     const ai = data.offers.filter(o => o?.appId === "v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh");
-    if (ai.length !== 1 || ai[0].scope !== "pearl" || ai[0].amount !== 2000 ||
-        ai[0].euroCents !== 200 || ai[0].term !== "once" || ai[0].free !== 2 ||
+    if (ai.length !== 1 || ai[0].name !== "AiLagoon" || ai[0].scope !== "pearl" ||
+        data.freeAllowance !== 0 || ai[0].amount !== 2000 ||
+        ai[0].euroCents !== 200 || ai[0].term !== "once" || ai[0].free !== 2 || ai[0].trial !== 0 ||
         data.hosted.currency !== "EUR" || data.hosted.per !== 1000000 ||
-        !Array.isArray(data.hosted.models) || !data.hosted.models.length ||
+        !Array.isArray(data.hosted.models) || !data.hosted.models.length || data.hosted.models.length > 50 ||
+        new Set(data.hosted.models.map(m => m?.id)).size !== data.hosted.models.length ||
         data.hosted.models.some(m => m?.available !== false || !/^[A-Z]{2}$/.test(m.country) ||
+          typeof m.id !== "string" || !m.id || typeof m.name !== "string" || !m.name.trim() ||
           !Number.isSafeInteger(m.inputMicros) || !Number.isSafeInteger(m.outputMicros) ||
-          m.inputMicros < 1 || m.outputMicros < 1)) return false;
+          m.inputMicros < 1 || m.outputMicros < 1 || m.inputMicros > 1e9 || m.outputMicros > 1e9)) return false;
+    const apps = new Map(), skus = new Set();
+    for (const offer of data.offers) {
+      if (!offer || typeof offer.name !== "string" || !offer.name.trim() ||
+          !["app", "pearl"].includes(offer.scope) || !["once", "year"].includes(offer.term) ||
+          offer.sku !== [offer.appId, offer.scope, offer.term].join("-") || skus.has(offer.sku) ||
+          !Number.isSafeInteger(offer.free) || offer.free < 0 || offer.free > 1000 ||
+          !Number.isSafeInteger(offer.trial) || offer.trial < 0 || offer.trial > 365 ||
+          (offer !== ai[0] && offer.euroCents !== undefined)) return false;
+      const prev = apps.get(offer.appId);
+      if (prev && ["scope", "free", "trial", "name"].some(key => offer[key] !== prev[key])) return false;
+      apps.set(offer.appId, offer);
+      skus.add(offer.sku);
+    }
   } else if (!data.freeAllowance) return false;
   if (data.resources !== undefined) {
     const kinds = new Set(["browser", "desktop"]);
@@ -57,12 +108,13 @@ export async function validateBook(book) {
   const result = await crypto.subtle.digest("SHA-256", bytes);
   const digest = Array.from(new Uint8Array(result), n => n.toString(16).padStart(2, "0")).join("");
   return digest === revision && data.offers.every(row =>
-    row && typeof row.appId === "string" && Number.isSafeInteger(row.amount) && row.amount > 0 &&
+    row && typeof row.appId === "string" && /^[a-z0-9]{52}$/.test(row.appId) &&
+    Number.isSafeInteger(row.amount) && row.amount > 0 && row.amount <= 10000000 &&
     ["lagoon", "app", "pearl"].includes(row.scope) && ["once", "year", "month"].includes(row.term));
 }
 
 export function previewPrice(rows) {
-  if (!rows.length) return { title: "Free Pearls" };
+  if (!rows.length) return { title: "Free app license" };
   const { scope, free, trial } = rows[0];
   if (scope === "lagoon") {
     const monthly = rows.filter(r => r.term === "month");

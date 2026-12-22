@@ -1,6 +1,6 @@
 import { initTheme, setTheme } from "./market-theme.mjs";
 import "./market.css";
-import { Price, PriceBook, MarketPrices, BillingLink, alphaStore } from "./price.jsx";
+import { Price, PriceBook, MarketPrices, BillingLink, InstallPrice, alphaStore } from "./price.jsx";
 import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";
 /*
  * static_store — the Melusina App Bazaar store SPA (Tier 3 public tool).
@@ -284,6 +284,7 @@ function InstallModal({ app, onClose }) {
           padding: '14px 28px', borderBottom: `1px solid ${tint(T.purple, 13)}`,
           color: T.textSec, fontSize: 12, lineHeight: 1.6,
         }}>
+          <InstallPrice app={app} />
           Review the requested permissions in the Shell before confirming installation.
         </div>
         <div style={{ padding: '24px 28px 28px' }}>
@@ -935,7 +936,7 @@ const APP_FAQ = {
     { q: 'How do I share access with others?', a: "Use Melusina's built-in sharing system. Click the sharing icon in your Pearl's top bar and generate a sharing link with the appropriate permission level (Viewer, Editor, or Admin)." },
     { q: 'How do I update to the latest version?', a: 'Updates appear automatically in your Melusina admin panel. You can also revisit the App Bazaar and re-install to get the latest version.' },
     { q: 'How do I backup my data?', a: "Use Melusina's built-in Pearl backup feature. Go to your Pearl's top-bar menu and select 'Download Backup'. This creates a portable .zip of your Pearl that can be restored on any Melusina server." },
-    { q: 'Can I run multiple instances?', a: 'Yes. Each Melusina Pearl is an independent instance with its own data. You can create as many Pearls as you need.' },
+    { q: 'Can I run multiple instances?', a: 'Yes. Each Pearl is a separate workspace with its own data. Your account limits and any app license terms apply.' },
   ],
   _openSource: [
     { q: 'Can I contribute to the source code?', a: 'Absolutely. Check the SOURCE link on the app page to find the GitHub repository. Pull requests and issues are welcome.' },

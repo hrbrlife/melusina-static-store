@@ -1,6 +1,7 @@
 import { initTheme, setTheme } from "./market-theme.mjs";
 import "./market.css";
-import { Price, PriceBook, SuiteTerms, MarketPrices, BillingLink, InstallPrice, alphaStore } from "./price.jsx";
+import workspaceIcons from "./workspace.svg?no-inline";
+import { AppNotice, PriceBook, InstallNotice, alphaStore } from "./price.jsx";
 import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";
 /*
  * static_store — the Melusina App Bazaar store SPA (Tier 3 public tool).
@@ -86,7 +87,7 @@ const shotCaption = (shot) =>
   typeof shot === "string" ? "" : shot.caption || "";
 
 // A runtime contract is a release-bound *test plan*, not evidence that the
-// test has run. Keep that distinction visible: older cards are explicitly
+// test has run. Keep that distinction visible: older releases are explicitly
 // uncertified, while newer cards still need their post-install visible UI and
 // sidecar probes recorded before anyone may call them launch-ready.
 const runtimeContractInfo = (app) => {
@@ -284,7 +285,7 @@ function InstallModal({ app, onClose }) {
           padding: '14px 28px', borderBottom: `1px solid ${tint(T.purple, 13)}`,
           color: T.textSec, fontSize: 12, lineHeight: 1.6,
         }}>
-          <InstallPrice app={app} />
+          <InstallNotice app={app} />
           Review the requested permissions in the Shell before confirming installation.
         </div>
         <div style={{ padding: '24px 28px 28px' }}>
@@ -332,7 +333,6 @@ img{display:block;max-width:100%}
 .cat-scroll::-webkit-scrollbar{display:none}
 .cat-scroll{scrollbar-width:none}
 .cat-scroll button{min-height:40px}
-.card-slideshow-icon img{max-height:88%;width:auto!important;aspect-ratio:1}
 .suite-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:12px 0 0}
 .suite-shortcuts button{display:flex;align-items:center;gap:12px;min-height:64px;text-align:left;background:${T.bgAlt};border:1px solid ${tint(T.cyan, 22)};padding:10px 14px;border-radius:10px;color:${T.text};cursor:pointer;font:600 15px/1.35 Inter,sans-serif}
 .suite-shortcuts img{width:42px;height:42px;flex:none;border-radius:10px}
@@ -411,21 +411,9 @@ img{display:block;max-width:100%}
   box-shadow:0 0 20px ${T.accentGlow},0 4px 16px rgba(0,0,0,.5);
 }
 
-.card-slideshow{position:relative;overflow:hidden;aspect-ratio:16/9;background:${T.bgAlt};border-radius:${T.radius}px ${T.radius}px 0 0}
-.card-slideshow-track{display:flex;height:100%;transition:transform .35s cubic-bezier(.4,0,.2,1);will-change:transform}
-.card-slideshow-slide{flex:0 0 100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
-.card-slideshow-slide img{width:100%;height:100%;object-fit:cover}
-.card-slideshow-icon{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding-bottom:18px;background:linear-gradient(135deg,${T.bgAlt},var(--hover))}
-.card-slideshow-dots{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:4}
-.card-slideshow-dot{width:6px;height:6px;border-radius:50%;border:none;padding:0;cursor:pointer;transition:all .25s;background:var(--edge)}
-.card-slideshow-dot.active{background:${T.cyan};box-shadow:0 0 6px ${tint(T.cyan, 53)};width:16px;border-radius:3px}
 .app-card-skeleton{animation:skeletonPulse 1.15s ease-in-out infinite}
 @keyframes skeletonPulse{0%,100%{opacity:.35}50%{opacity:.75}}
 @media (prefers-reduced-motion: reduce){.app-card-skeleton{animation:none;opacity:.5}}
-.card-slideshow-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:28px;height:28px;border-radius:50%;border:none;background:var(--paper);color:${T.text};font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.card-slideshow:hover .card-slideshow-nav{opacity:1}
-.card-slideshow-nav.prev{left:6px}
-.card-slideshow-nav.next{right:6px}
 
 .lightbox-overlay{
   position:fixed;inset:0;z-index:900;
@@ -514,74 +502,24 @@ function AppIcon({ app, size = 48 }) {
 
 
 
-/* ─── Card Slideshow ────────────────────────────────────────────────────────── */
-
-function CardSlideshow({ app, shots }) {
-  const [idx, setIdx] = useState(0);
-  const total = 1 + shots.length; // icon + screenshots
-
-  const startX = React.useRef(null);
-  const onTouchStart = (e) => { startX.current = e.touches[0].clientX; };
-  const onTouchEnd = (e) => {
-    if (startX.current === null) return;
-    const dx = e.changedTouches[0].clientX - startX.current;
-    if (Math.abs(dx) > 40) {
-      if (dx < 0 && idx < total - 1) setIdx(idx + 1);
-      else if (dx > 0 && idx > 0) setIdx(idx - 1);
-    }
-    startX.current = null;
-  };
-
-  return (
-    <div className="card-slideshow"
-      onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      <div className="card-slideshow-track" style={{ transform: `translateX(-${idx * 100}%)` }}>
-        {/* slide 0: app icon */}
-        <div className="card-slideshow-slide">
-          <div className="card-slideshow-icon">
-            <AppIcon app={app} size={160} />
-          </div>
-        </div>
-        {/* slides 1+: screenshots */}
-        {shots.map((s, i) => (
-          <div key={i} className="card-slideshow-slide">
-            <img src={screenshotUrl(app.appId, s)}
-              alt={shotCaption(s) || `Screenshot ${i + 1}`}
-              loading="lazy"
-              onError={(e) => { e.target.style.display = "none"; }}
-            />
-          </div>
-        ))}
-      </div>
-      {/* dots */}
-      {total > 1 && (
-        <div className="card-slideshow-dots">
-          {Array.from({ length: total }).map((_, i) => (
-            <button key={i} aria-label={"Show image " + (i + 1)} className={`card-slideshow-dot${i === idx ? ' active' : ''}`}
-              onClick={(e) => { e.stopPropagation(); setIdx(i); }} />
-          ))}
-        </div>
-      )}
-      {/* prev/next arrows */}
-      {total > 1 && idx > 0 && (
-        <button aria-label="Previous image" className="card-slideshow-nav prev"
-          onClick={(e) => { e.stopPropagation(); setIdx(idx - 1); }}>‹</button>
-      )}
-      {total > 1 && idx < total - 1 && (
-        <button aria-label="Next image" className="card-slideshow-nav next"
-          onClick={(e) => { e.stopPropagation(); setIdx(idx + 1); }}>›</button>
-      )}
-    </div>
-  );
+// Use the same geometry and line weight as the Shell toolbar.
+function Icon({ name }) {
+  return <svg className="workspace-icon" width="17" height="17" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <use href={workspaceIcons + "#" + name} />
+  </svg>;
 }
 
-/* ─── App Card ─────────────────────────────────────────────────────────────── */
+const categoryIcons = {
+  All: "layout-grid", Suites: "columns-3", Communications: "users",
+  "Developer Tools": "terminal", Office: "files", Productivity: "square-check", Social: "globe",
+};
 
 function installText(app) {
   return storeInstallLabel(app) === "INSTALL" ? "Install" : "Install as owner";
 }
 
-function AppSuite({ suite, onSelect, onInstall }) {
+function AppSuite({ suite, onSelect, onInstall, previewOnly }) {
   const { appTitle, suiteIcon, members } = suite;
   const selection = suiteSelection(suite, canStoreInstall, import.meta.env?.VITE_DEVELOPMENT_PROFILE);
   return (
@@ -590,10 +528,9 @@ function AppSuite({ suite, onSelect, onInstall }) {
         <img src={"/icons" + suiteIcon} alt="" width="56" height="56" />
         <div>
           <h2>{appTitle}</h2>
-          <SuiteTerms members={members} />
           <p>{selection
             ? "Install the suite or choose an app to get started."
-            : "Select an app to see its details or install it separately."}</p>
+            : members.length + " apps"}</p>
         </div>
         {selection && (
           <button type="button" className="install-suite"
@@ -609,26 +546,26 @@ function AppSuite({ suite, onSelect, onInstall }) {
       </header>
       <div className={members.length === 5 ? "bureau-editors five" : "bureau-editors"}>
         {members.map(app => {
-          const runtime = runtimeContractInfo(app);
+          const available = canStoreInstall(app);
           return (
             <article key={app.appId}>
               <button type="button" className="bureau-details" data-app-open={app.appId} onClick={() => onSelect(app.appId)}>
                 <AppIcon app={app} size={88} />
                 <span>
                   <strong>{app.name}</strong>
-                  <small>v{app.marketingVersion || app.version}</small>
+                  <Icon name="chevron-right" />
                 </span>
               </button>
-              <Price app={app} />
+              <AppNotice app={app} />
               {APP_PURPOSE[app.appId] && <span className="bureau-purpose">{APP_PURPOSE[app.appId]}</span>}
-              <footer>
-                <span title={runtime.detail} style={{ color: runtime.color }}>{runtime.label}</span>
-                {canStoreInstall(app) ?
+              {!previewOnly && <footer>
+                {!available && <span title={installationPresentation(app).detail}>{app.installation ? "Owner managed" : "Install unavailable"}</span>}
+                {available ?
                   <button type="button" className="bureau-install"
                       aria-label={storeInstallLabel(app) + " " + app.name}
                       onClick={() => onInstall(app)}>{installText(app)}</button> :
                   <button type="button" onClick={() => onSelect(app.appId)}>Details</button>}
-              </footer>
+              </footer>}
             </article>
           );
         })}
@@ -637,69 +574,30 @@ function AppSuite({ suite, onSelect, onInstall }) {
   );
 }
 
-function AppCard({ app, onSelect, onInstall }) {
-  const shots = (app.screenshots || []).slice(0, 5);
-  const updatedAgo = timeAgo(signedPromotionAt(app));
-  const runtime = runtimeContractInfo(app);
-  const storeInstall = canStoreInstall(app);
-  const installPolicy = installationPresentation(app);
-
+function AppCard({ app, onSelect, onInstall, previewOnly }) {
+  const installable = canStoreInstall(app);
+  const description = app.shortDescription || app.summary;
   return (
-    <article className="market-card" onClick={e => {
-      if (!e.target.closest("button, a")) onSelect(app.appId);
-    }}>
-      {/* slideshow: icon first, then screenshots */}
-      <CardSlideshow app={app} shots={shots} />
-
-      <div style={{ padding: "14px 16px 16px", display: "flex", flexDirection: "column", gap: 10, flex: 1, position: "relative", zIndex: 2 }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h3><button type="button" data-app-open={app.appId} onClick={() => onSelect(app.appId)}>
-            {app.name}
-          </button></h3>
-          <Price app={app} />
-          {/* Version + updated ago */}
-          <div style={{
-            fontSize: 11, color: T.textDim, marginTop: 3,
-            fontFamily: "'JetBrains Mono', monospace",
-            display: 'flex', alignItems: 'center', gap: 6,
-          }}>
-            <span>v{app.version || app.versionNumber || '—'}</span>
-            {updatedAgo && <span style={{ opacity: 1 }}>· updated {updatedAgo}</span>}
-          </div>
-          {(app.shortDescription || app.summary) && (
-            <p style={{
-              fontSize: 14, color: T.textSec, margin: "6px 0 0", lineHeight: 1.5,
-              display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical",
-              overflow: "hidden",
-            }}>
-              <SimpleMarkdown text={app.shortDescription || app.summary} />
-            </p>
-          )}
-        </div>
-
-        <div style={{
-          display: "flex", alignItems: "center", justifyContent: "space-between",
-          gap: 8, flexWrap: "wrap", marginTop: "auto",
-        }}>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", minWidth: 0, flex: "1 1 152px" }}>
-            {(app.categories || []).slice(0, 2).map((c) => <Badge key={c}>{c}</Badge>)}
-            <span title={runtime.detail}><Badge neon={runtime.color}>{runtime.label}</Badge></span>
-            {getConnectivityBadges(app.appId).map((b, i) => (
-              <Badge key={`conn-${i}`} neon={b.color === 'yellow' ? T.yellow : T.magenta}>{b.icon} {b.short}</Badge>
-            ))}
-          </div>
-          {storeInstall ? <button type="button"
-              aria-label={storeInstallLabel(app) + " " + app.name}
-              onClick={() => onInstall(app)} className="market-action">{installText(app)}</button> : (
-            <span title={installPolicy.detail} style={{
-              padding: "8px 10px", borderRadius: T.radiusSm,
-              border: `1px solid ${tint(T.yellow, 27)}`, color: T.yellow,
-              fontFamily: "'JetBrains Mono', monospace", fontSize: 9,
-              fontWeight: 700, letterSpacing: ".06em", textAlign: "right",
-            }}>{installPolicy.label}</span>
-          )}
-        </div>
-      </div>
+    <article className="market-card">
+      <button type="button" className="card-open" data-app-open={app.appId}
+          aria-label={app.name} onClick={() => onSelect(app.appId)}>
+        <AppIcon app={app} size={76} />
+        <span className="card-copy">
+          <strong>{app.name}</strong>
+          {description && <span className="card-description">{description}</span>}
+          <AppNotice app={app} />
+        </span>
+        <Icon name="chevron-right" />
+      </button>
+      {!previewOnly && <footer>
+        <button type="button" className="card-details" onClick={() => onSelect(app.appId)}>Details<Icon name="chevron-right" /></button>
+        {installable ? <button type="button" className="market-action"
+            aria-label={storeInstallLabel(app) + " " + app.name} onClick={() => onInstall(app)}>
+          <Icon name="download" />{installText(app)}
+        </button> : <span className="catalog-access" title={installationPresentation(app).detail}>
+          <Icon name="shield-alert" />{app.installation ? "Owner managed" : "Install unavailable"}
+        </span>}
+      </footer>}
     </article>
   );
 }
@@ -1187,7 +1085,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
   const tabs = [
     { id: 'overview', label: 'Overview' },
     { id: 'faq', label: `FAQ (${faq.length})` },
-    { id: 'license', label: app.isOpenSource ? '📖 License' : '📜 License' },
+    { id: 'license', label: 'License' },
   ];
 
   /* ---- OVERVIEW TAB ---- */
@@ -1747,9 +1645,9 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
       <header className="bazaar-head">
         <div className="market-wrap">
           <button ref={backButton} type="button" aria-label="Back to apps" onClick={onClose}
-              className="market-return">← Bazaar</button>
+              className="market-return"><Icon name="arrow-left" /> Bazaar</button>
           <strong className="app-crumb">{app.name}</strong>
-          <BillingLink /><ThemeButton />
+          <ThemeButton />
         </div>
       </header>
       <div className="detail-wrap">
@@ -1760,109 +1658,24 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
             <p>{app.shortDescription || app.summary || ""}</p>
           </div>
         </div>
-        <Price app={app} detail />
-        {/* actions */}
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 24 }}>
-          {storeInstall ? <button className="market-action detail-install" onClick={() => onInstall(app)}>
-            {installText(app)}
-          </button> : (
-            <div role="status" style={{
-              maxWidth: 560, padding: "12px 16px", borderRadius: 3,
-              background: tint(T.yellow, 5), border: `1px solid ${tint(T.yellow, 27)}`,
-              color: T.textSec, fontSize: 12, lineHeight: 1.5,
-              fontFamily: "'JetBrains Mono', monospace",
-            }}>
-              <strong style={{ color: T.yellow, display: "block", marginBottom: 3 }}>{installPolicy.label}</strong>
-              {installPolicy.detail}
-            </div>
-          )}
-          {app.webLink && (
-            <a href={app.webLink} target="_blank" rel="noopener noreferrer" style={{
-              display: "inline-flex", alignItems: "center", gap: 6,
-              padding: "14px 24px", background: T.surface,
-              border: `1px solid ${T.border}`, color: T.textSec,
-              fontWeight: 600, fontSize: 13, borderRadius: 3,
-              textDecoration: "none", transition: "all .2s",
-              fontFamily: "'JetBrains Mono', monospace",
-            }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = tint(T.magenta, 33);
-                e.currentTarget.style.color = T.magenta;
-                e.currentTarget.style.textShadow = `0 0 6px ${T.magentaGlow}`;
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = T.border;
-                e.currentTarget.style.color = T.textSec;
-                e.currentTarget.style.textShadow = "none";
-              }}
-            >WEBSITE ↗</a>
-          )}
-          {app.codeLink && (
-            <a href={app.codeLink} target="_blank" rel="noopener noreferrer" style={{
-              display: "inline-flex", alignItems: "center", gap: 6,
-              padding: "14px 24px", background: T.surface,
-              border: `1px solid ${T.border}`, color: T.textSec,
-              fontWeight: 600, fontSize: 13, borderRadius: 3,
-              textDecoration: "none", transition: "all .2s",
-              fontFamily: "'JetBrains Mono', monospace",
-            }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = tint(T.green, 33);
-                e.currentTarget.style.color = T.green;
-                e.currentTarget.style.textShadow = `0 0 6px ${T.greenGlow}`;
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = T.border;
-                e.currentTarget.style.color = T.textSec;
-                e.currentTarget.style.textShadow = "none";
-              }}
-            >SOURCE ↗</a>
-          )}
-          {githubUrl && (
-            <a href={githubUrl + '#readme'} target="_blank" rel="noopener noreferrer" style={{
-              display: "inline-flex", alignItems: "center", gap: 6,
-              padding: "14px 24px", background: T.surface,
-              border: `1px solid ${T.border}`, color: T.textSec,
-              fontWeight: 600, fontSize: 13, borderRadius: 3,
-              textDecoration: "none", transition: "all .2s",
-              fontFamily: "'JetBrains Mono', monospace",
-            }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = tint(T.purple, 33);
-                e.currentTarget.style.color = T.purple;
-                e.currentTarget.style.textShadow = `0 0 6px ${tint(T.purple, 27)}`;
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = T.border;
-                e.currentTarget.style.color = T.textSec;
-                e.currentTarget.style.textShadow = "none";
-              }}
-            >📖 README ↗</a>
-          )}
+        <div className="app-facts">
+          <AppNotice app={app} detail />
+          <span title={runtimeContractInfo(app).detail}><Icon name="shield-alert" />{runtimeContractInfo(app).label}</span>
         </div>
-
-        {/* license row */}
-        <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: 'center', marginBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 11, color: T.textDim, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '.06em', textTransform: 'uppercase' }}>License</span>
-            <button onClick={() => setTab('license')} style={{
-              background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-              fontSize: 14, fontWeight: 700,
-              color: app.isOpenSource ? T.green : T.magenta,
-              fontFamily: "'Inter', sans-serif",
-              textShadow: `0 0 6px ${app.isOpenSource ? T.greenGlow : T.magentaGlow}`,
-              textDecoration: 'underline', textUnderlineOffset: 3, textDecorationColor: 'currentcolor',
-              transition: 'opacity .2s',
-            }}
-              onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.8'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.opacity = '1'; }}
-            >{app.isOpenSource ? 'Open Source' : 'MPL-MEL'}</button>
-          </div>
-        </div>
-
-        {/* tags */}
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-          {(app.categories || []).map((c) => <Badge key={c}>{c}</Badge>)}
+        {!storeInstall && <p className="install-status" role="status">
+          {app.installation ? installPolicy.detail : "Preview only. Installation is unavailable until this app’s policy is approved."}
+        </p>}
+        <div className="detail-actions">
+          {storeInstall && <button className="market-action detail-install" onClick={() => onInstall(app)}>
+            <Icon name="download" />{installText(app)}
+          </button>}
+          {app.webLink && <a href={app.webLink} target="_blank" rel="noopener noreferrer"><Icon name="globe" />Website</a>}
+          {app.codeLink && <a href={app.codeLink} target="_blank" rel="noopener noreferrer"><Icon name="terminal" />Source</a>}
+          {githubUrl && <a href={githubUrl + '#readme'} target="_blank" rel="noopener noreferrer"><Icon name="files" />Readme</a>}
+          <button type="button" onClick={() => setTab("license")}>
+            {app.isOpenSource ? "Open source" : "MPL-MEL"} license
+          </button>
+          {(app.categories || []).map(c => <Badge key={c}>{c}</Badge>)}
         </div>
         {/* connectivity badges */}
         {getConnectivityBadges(app.appId).length > 0 && (
@@ -1894,7 +1707,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
           {tabs.map(t => (
             <button key={t.id} className={`detail-tab${tab === t.id ? ' active' : ''}`}
               onClick={() => setTab(t.id)}>
-              {t.label}
+              <Icon name={t.id === "overview" ? "layout-grid" : t.id === "faq" ? "circle-help" : "files"} />{t.label}
             </button>
           ))}
         </div>
@@ -1927,11 +1740,7 @@ function ThemeButton() {
     url.searchParams.set("theme", theme);
     history.replaceState(history.state, "", url);
   }}>
-    <svg aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor"
-        strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-      {dark ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></> :
-        <path d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/>}
-    </svg>
+    <Icon name={dark ? "sun" : "moon"} />
   </button>;
 }
 
@@ -2050,6 +1859,7 @@ function App() {
     setInstallModalApp(app);
   }, []);
 
+  const previewOnly = publicApps.length > 0 && publicApps.every(app => !app.installation && !canStoreInstall(app));
   const families = useMemo(() => SUITES.filter(s => suiteIds[s.id]?.every(id =>
     publicApps.some(app => app.appId === id && !app.dev))), [suiteIds, publicApps]);
   const categories = useMemo(() => {
@@ -2111,13 +1921,11 @@ function App() {
             <span>{alphaStore ? "PEARL BAY 🇱🇺" : "Melusina"}</span>App Bazaar
           </h1>
           <label className="market-search">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <Icon name="search" />
             <input type="search" aria-label="Search apps" placeholder="Find apps or suites" value={query}
               onChange={e => { setQuery(e.target.value); window.scrollTo(0, 0); }} />
           </label>
-          <BillingLink />
-          {alphaStore ? <a href={ALPHA_SHELL + "/apps"} className="shell-link">My apps ↗</a> :
+          {alphaStore ? <a href={ALPHA_SHELL + "/apps"} className="shell-link"><Icon name="layout-grid" /> My apps</a> :
             <button type="button" className="market-action" onClick={() => setShowGetMelusina(true)}>Get Melusina</button>}
           <ThemeButton />
         </div>
@@ -2127,7 +1935,7 @@ function App() {
           {categories.map(c =>
             <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)}
               className={c === "All" || c === "Suites" ? "catalog-primary-filter" : "catalog-extra-filter"}>
-              {c}
+              <Icon name={categoryIcons[c] || "grid-2x2"} />{c}
             </button>
           )}
           <select className="category-select" aria-label="Filter by category"
@@ -2155,8 +1963,6 @@ function App() {
             ))}
           </nav>
         )}
-        {catalogState === "ready" && <MarketPrices apps={publicApps} families={families} suiteIds={suiteIds} onSelect={onSelect}
-          icon={AppIcon} filtering={!!query.trim() || category !== "All"} />}
       </div>
 
       {/* grid */}
@@ -2180,36 +1986,26 @@ function App() {
             }}>×</button>
           </div>
         )}
-        <div style={{
-          display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20
-        }}>
-          <span id="catalog-summary" tabIndex={-1} role="status" style={{
-            fontSize: 15, color: T.text, fontWeight: 600,
-          }}>
-            {catalogState === "ready" ? (
-              <>
-                <span style={{ color: T.cyan }}>{filtered.length}</span>
-                {" "}app{filtered.length !== 1 ? "s" : ""}
-                {category !== "All" && <> in <span style={{ color: T.magenta }}>{category}</span></>}
-              </>
-            ) : catalogState === "loading" ? (
-              <span style={{ color: T.cyan }}>loading catalog…</span>
-            ) : (
-              <span style={{ color: T.magenta }}>catalog unavailable</span>
-            )}
-          </span>
+        <div className="catalog-heading">
+          <h2 id="catalog-summary" tabIndex={-1} aria-live="polite">
+            {catalogState === "ready" ? <>
+              {query.trim() ? "Search results" : category === "All" ? "All apps" : category}
+              <small>{filtered.length} app{filtered.length !== 1 ? "s" : ""}</small>
+              {previewOnly && <span className="catalog-access"><Icon name="shield-alert" />Preview only · Installation unavailable</span>}
+            </> : catalogState === "loading" ? "Loading apps…" : "Catalog unavailable"}
+          </h2>
           {(query.trim() || category !== "All") && (
             <button type="button" className="catalog-reset" onClick={() => {
               setQuery(""); setCategory("All");
               document.querySelector(".market-search input")?.focus();
-            }}>Clear filters</button>
+            }}><Icon name="x" />Clear filters</button>
           )}
         </div>
 
         {catalogState === "loading" ? (
           <div style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 310px), 1fr))",
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 409px), 1fr))",
             gap: 16,
           }} aria-busy="true" aria-label="Loading catalog">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -2240,14 +2036,14 @@ function App() {
         ) : filtered.length > 0 ? (
           <div style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 310px), 1fr))",
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 409px), 1fr))",
             gap: 16,
           }}>
             {groupSuites(filtered, suiteIds).map((app, i) => !app.appId && Array.isArray(app.members) ? (
-              <AppSuite key={app.appTitle} suite={app} onSelect={onSelect} onInstall={onInstall} />
+              <AppSuite key={app.appTitle} suite={app} previewOnly={previewOnly} onSelect={onSelect} onInstall={onInstall} />
             ) : (
               <div key={app.appId} style={{ animationDelay: `${i * 60}ms` }}>
-                <AppCard app={app} onSelect={onSelect} onInstall={onInstall} />
+                <AppCard app={app} previewOnly={previewOnly} onSelect={onSelect} onInstall={onInstall} />
               </div>
             ))}
           </div>

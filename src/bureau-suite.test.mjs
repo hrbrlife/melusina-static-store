@@ -73,16 +73,16 @@ const catalog = SUITES.map(({ id, name, apps: allowed }) => ({
 const installed = catalog.flatMap(s => s.members.map(({ appId }) => ({ appId })));
 const sets = suiteMembership(catalog, installed);
 
-test("eight suites retain all thirty-one launchers and group both RoboVous and Concept", () => {
+test("nine suites retain all thirty-four launchers and group both RoboVous and Concept", () => {
   const view = groupSuites(installed, sets);
   assert.deepEqual(view.map(r => r.appTitle),
     ["Bureau Suite", "Robofolio", "MiPropti Suite", "HrBock Suite", "KeesBbuch Suite",
-      "AiLagoon Suite", "Coms Suite", "Compliance Suite"]);
-  assert.deepEqual(view.map(r => r.members.length), [4, 5, 3, 5, 5, 2, 3, 4]);
+      "AiLagoon Suite", "Coms Suite", "Compliance Suite", "Toolbox Suite"]);
+  assert.deepEqual(view.map(r => r.members.length), [4, 5, 3, 5, 5, 2, 3, 4, 3]);
   assert.deepEqual(view[1].members.map(m => m.appId), [
     ROBOFOLIO.contacts, ROBOFOLIO.cal, ROBOFOLIO.secrets, ROBOVOUS, ROBOFOLIO.concept,
   ]);
-  assert.equal(new Set(installed.map(r => r.appId)).size, 31);
+  assert.equal(new Set(installed.map(r => r.appId)).size, 34);
   assert.deepEqual(view.flatMap(r => r.members || r), installed);
   for (const { id: family, apps: members } of SUITES.slice(2)) {
     const keys = Object.values(members);
@@ -120,13 +120,16 @@ test("search combines suite, app and task words without changing membership", ()
   const search = (text, id, fields = "", allowed = groups) =>
     matchesAppTerms(searchTerms(text), id, allowed, term => fields.includes(term));
   const ids = SUITES.flatMap(s => Object.values(s.apps));
-  assert.equal(ids.length, 31);
+  assert.equal(ids.length, 34);
   assert(ids.every(id => APP_PURPOSE[id]));
   assert.deepEqual(ids.filter(id => search(" office ", id)), groups.bureau);
   assert(search("MiPropti   Operator Desk", groups.mipropti[1], "operator desk"));
   assert(search("register HRBOCK", groups.hrbock[0], "register"));
   assert(search("HRbock job assignments", groups.hrbock[1]));
   assert(search("CALENDAR", groups.robofolio[1]));
+  assert(search("toolbox sensors", groups.toolbox[0]));
+  assert(search("toolbox git", groups.toolbox[1]));
+  assert(search("toolbox desktop", groups.toolbox[2]));
   assert(search("bookings calendar", ROBOVOUS));
   assert(search("robofolio bookings", ROBOVOUS));
   assert(search("robofolio notebook", ROBOFOLIO.concept));
@@ -160,7 +163,7 @@ test("suite branding stays separate from package identity and preserves search",
   assert.deepEqual(suiteMembership(legacy, installed).hrbock, sets.hrbock);
 });
 
-test("AI, communications and compliance groups use the exact member IDs and public labels", () => {
+test("AI, communications, compliance and toolbox groups use the exact member IDs and public labels", () => {
   const expected = {
     "ailagoon": [
       "AiRouter",
@@ -171,6 +174,7 @@ test("AI, communications and compliance groups use the exact member IDs and publ
       "Teleport",
       "BotMother"
     ],
+    "toolbox": ["Habitat", "MiniGit", "Vintage"],
     "compliance": [
       "DueProcess",
       "NamedCoin",
@@ -179,6 +183,9 @@ test("AI, communications and compliance groups use the exact member IDs and publ
     ]
   };
   const titles = new Map([
+    ["uzf9ywxnkkuye221vfs3w63mhfm4f106g538qq59u0gap3u32p4h", "Habitat"],
+    ["pe3k6wapfczy7797n8xxu3qsn40sd1k4mvfmqv8kz2200dqavv50", "MiniGit"],
+    ["yea96s13pj9d7ugxzjuc8447u0ar42drx8ty8vcy61zw130c1ueh", "Vintage"],
     ["v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh", "AiLagoon"],
     ["vau6r6xst3mg96npt6zf0wkc1hzycrtzprd2su7z38myaudam3kh", "Jinn"],
     ["wfy0c4706yw6rp70t4a4pse8c2spm0d4hdasya6vkc4fdhhyw86h", "MerMail"],
@@ -206,7 +213,7 @@ test("only Teleport uses the second action and discovery names leave receipts un
     const members = coms.members.map(m => m.appId === COMS.teleport ? { ...m, actionIndex: index } : m);
     assert.deepEqual(suiteMembership([{ ...coms, members }], installed), {});
   }
-  for (const id of [...sets.ailagoon, ...sets.coms, ...sets.compliance]) {
+  for (const id of [...sets.ailagoon, ...sets.coms, ...sets.compliance, ...sets.toolbox]) {
     assert.equal(receiptAppName(id, "approved name"), "approved name");
   }
 });

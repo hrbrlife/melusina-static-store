@@ -8,7 +8,7 @@ import { createReadStream, lstatSync, mkdtempSync, readFileSync, rmSync, statSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AILAGOON, COMS, COMPLIANCE, SUITES, suiteActionIndex, suiteMembership } from "../src/bureau-suite.mjs";
+import { AILAGOON, COMS, COMPLIANCE, TOOLBOX, SUITES, suiteActionIndex, suiteMembership } from "../src/bureau-suite.mjs";
 
 const [stage, ui, ...flags] = process.argv.slice(2);
 const flag = flags.includes("--write");
@@ -17,7 +17,7 @@ const selected = choices[0] || "--bureau";
 const definition = SUITES.find(entry => selected === "--" + entry.id);
 if (!stage || !ui || choices.length > 1 || !definition) {
   throw new Error("Usage: node scripts/project-bureau-suite.mjs STAGE DEVELOPMENT_UI " +
-    "[--bureau|--robofolio|--mipropti|--hrbock|--keesbuch|--ailagoon|--coms|--compliance] [--write]");
+    "[--bureau|--robofolio|--mipropti|--hrbock|--keesbuch|--ailagoon|--coms|--compliance|--toolbox] [--write]");
 }
 const configPath = join(stage, "config.json");
 const catalogPath = join(stage, "apps/index.json");
@@ -93,8 +93,8 @@ for (const { id, appId } of members) {
   }
   const svg = [AILAGOON.jinn, COMPLIANCE.creeper, COMPLIANCE.opensanctions].includes(appId);
   const format = svg ? "svg" : "png";
-  const small = appId === COMS.teleport;
-  const bytes = [AILAGOON, COMS, COMPLIANCE].includes(family)
+  const small = appId === COMS.teleport || appId === TOOLBOX.vintage;
+  const bytes = [AILAGOON, COMS, COMPLIANCE, TOOLBOX].includes(family)
     ? memberArt(spk, appId, format, small ? "dpi1x" : "dpi2x")
     : execFileSync("bash", ["-o", "pipefail", "-c",
       'tail -c +9 -- "$1" | xz -dc | "$2" "$3" --extract appGrid png dpi2x',

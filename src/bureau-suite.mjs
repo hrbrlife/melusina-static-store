@@ -54,6 +54,12 @@ export const COMPLIANCE = Object.freeze({
   opensanctions: "msgn23jkp96yrup53t1yv71ens7kpda7yw10p8aepdzg7rhqssdh",
 });
 
+export const TOOLBOX = Object.freeze({
+  habitat: "uzf9ywxnkkuye221vfs3w63mhfm4f106g538qq59u0gap3u32p4h",
+  minigit: "pe3k6wapfczy7797n8xxu3qsn40sd1k4mvfmqv8kz2200dqavv50",
+  vintage: "yea96s13pj9d7ugxzjuc8447u0ar42drx8ty8vcy61zw130c1ueh",
+});
+
 // Keep signed package titles unchanged. Public labels also appear on receipts.
 const labels = new Map([
   [MIPROPTI.building, "MiPropti Building"],
@@ -93,6 +99,7 @@ export const SUITES = Object.freeze([
   { id: "ailagoon", name: "AiLagoon Suite", icon: "/ailagoon.svg", apps: AILAGOON },
   { id: "coms", name: "Coms Suite", icon: "/coms.svg", apps: COMS },
   { id: "compliance", name: "Compliance Suite", icon: "/compliance.svg", apps: COMPLIANCE },
+  { id: "toolbox", name: "Toolbox Suite", icon: "/toolbox.svg", apps: TOOLBOX },
 ].map(Object.freeze));
 
 export const ROBOVOUS = ROBOFOLIO.robovous;
@@ -131,6 +138,9 @@ export const APP_PURPOSE = Object.freeze({
   [COMPLIANCE.namedcoin]: "Manage identity checks and attestations",
   [COMPLIANCE.creeper]: "Research public sources for case reviews",
   [COMPLIANCE.opensanctions]: "Screen names against sanctions lists",
+  [TOOLBOX.habitat]: "Control lights and check room sensors",
+  [TOOLBOX.minigit]: "Host a private Git repository and review commits",
+  [TOOLBOX.vintage]: "Open a browser or Linux desktop",
 });
 
 const keywords = new Map([
@@ -145,6 +155,9 @@ const keywords = new Map([
   [COMPLIANCE.dueprocess, "compliance console kyc"],
   [COMPLIANCE.namedcoin, "kyc identity"],
   [COMPLIANCE.opensanctions, "screening"],
+  [TOOLBOX.habitat, "home assistant automation"],
+  [TOOLBOX.minigit, "source code branches version control"],
+  [TOOLBOX.vintage, "chrome development environment"],
 ]);
 
 export function searchTerms(value) {

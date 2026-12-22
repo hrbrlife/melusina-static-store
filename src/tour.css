@@ -147,5 +147,5 @@
 @media(max-width:850px) {#root .tour-dialog .tour-scroll {max-height:calc(94dvh - 220px)}}
 @container tour (max-width:330px) {
   .tour-kicker {min-height:36px}
-  .featured-tour .tour-caption {min-height:152px}
+  #root .featured-tour .tour-caption {min-height:160px}
 }

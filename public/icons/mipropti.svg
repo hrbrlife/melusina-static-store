@@ -1,28 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <title>MiPropti Suite</title>
-  <defs>
-    <linearGradient id="sky" x2=".35" y2="1">
-      <stop stop-color="#ace8f9"/><stop offset="1" stop-color="#5a9ed6"/>
-    </linearGradient>
-    <linearGradient id="roof" x2=".7" y2=".8">
-      <stop stop-color="#ffac84"/><stop offset="1" stop-color="#ea5063"/>
-    </linearGradient>
-    <linearGradient id="wall" x2="0" y2="1">
-      <stop stop-color="#fff"/><stop offset="1" stop-color="#ffebce"/>
-    </linearGradient>
-  </defs>
-  <rect x="3" y="3" width="122" height="122" rx="31" fill="url(#sky)"/>
-  <circle cx="92" cy="33" r="17" fill="#ffdf91"/>
-  <g stroke="#18345b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M47 100H14V49l33-14zm33 0h34V56L80 41z" fill="#628ab5"/>
-    <path d="M24 59h12m-12 13h12m-12 13h12m56-20h12M92 78h12" stroke="#dcf6ff" stroke-width="6"/>
-    <path d="M81 42V23h12v29" fill="#fff3db"/>
-    <path d="M34 52 64 27l30 25v49H34z" fill="url(#wall)"/>
-    <path d="m22 52 42-35 42 35-8 9-34-28-34 28z" fill="url(#roof)"/>
-    <path d="M46 59h12v12H46zm24 0h12v12H70zM56 101V81h16v20" fill="#50b9cb"/>
-    <path d="M12 101h104" stroke-width="6"/>
-    <circle cx="95" cy="92" r="15" fill="#ffcf4b"/>
-    <circle cx="99" cy="89" r="4" fill="#fff8d1" stroke-width="3"/>
-    <path d="m84 102-15 15H54v-9l7-1v-6h7l9-8" fill="#ffcf4b"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="MiPropti">
+<title>MiPropti</title><defs>
+<linearGradient id="ocean" x2="0.52" y2="1"><stop offset="0.000" stop-color="#60deff"/><stop offset="0.500" stop-color="#2876ee"/><stop offset="1.000" stop-color="#1932a0"/></linearGradient><linearGradient id="ink" x2="0.3" y2="1"><stop offset="0.000" stop-color="#2876ee"/><stop offset="1.000" stop-color="#09266b"/></linearGradient>
+<linearGradient id="ivory" x2="0.2" y2="1.3"><stop offset="0.000" stop-color="#fff"/><stop offset="0.500" stop-color="#def8ff"/><stop offset="1.000" stop-color="#85beff"/></linearGradient><linearGradient id="paper" x2="0.3" y2="1"><stop offset="0.000" stop-color="#fff"/><stop offset="1.000" stop-color="#def8ff"/></linearGradient>
+<linearGradient id="side" x2="0.36" y2="1.3"><stop offset="0.000" stop-color="#85beff"/><stop offset="1.000" stop-color="#2876ee"/></linearGradient><linearGradient id="bright" x2="0.85" y2="0.9"><stop offset="0.000" stop-color="#fff"/><stop offset="1.000" stop-color="#85beff"/></linearGradient>
+<linearGradient id="jewel" x2="0.45" y2="1"><stop offset="0.000" stop-color="#85beff"/><stop offset="0.500" stop-color="#2876ee"/><stop offset="1.000" stop-color="#1932a0"/></linearGradient><linearGradient id="tint" x2="0.55" y2="1"><stop offset="0.000" stop-color="#60deff"/><stop offset="1.000" stop-color="#2876ee"/></linearGradient>
+<linearGradient id="gold" x2="0.33" y2="1"><stop offset="0.000" stop-color="#fffad3"/><stop offset="0.500" stop-color="#ffda62"/><stop offset="1.000" stop-color="#ff9934"/></linearGradient><linearGradient id="sun" x2="0.75" y2="0.95"><stop offset="0.000" stop-color="#ffaf33"/><stop offset="1.000" stop-color="#ffe874"/></linearGradient>
+<linearGradient id="bronze" x2="0" y2="1"><stop offset="0.000" stop-color="#fb8b49"/><stop offset="1.000" stop-color="#c24936"/></linearGradient><linearGradient id="coral" x2="0.48" y2="1"><stop offset="0.000" stop-color="#ffd491"/><stop offset="0.500" stop-color="#ff7256"/><stop offset="1.000" stop-color="#dd3847"/></linearGradient>
+<radialGradient id="pearl" cx=".32" cy=".2" r=".8"><stop stop-color="#fff"/><stop offset=".34" stop-color="#fff9cd"/><stop offset=".78" stop-color="#ffbf3d"/><stop offset="1" stop-color="#ee7524"/></radialGradient>
+<linearGradient id="rim" x2=".28" y2="1"><stop stop-color="#fff" stop-opacity=".62"/><stop offset=".53" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#09266b" stop-opacity=".39"/></linearGradient>
+<filter id="lift2" x="-60%" y="-70%" width="220%" height="260%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#09266b" flood-opacity=".49"/></filter><filter id="lift5" x="-60%" y="-70%" width="220%" height="260%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#09266b" flood-opacity=".49"/></filter>
+</defs><rect x="1" y="1" width="126" height="126" rx="30" fill="url(#ocean)" /><path d="M1 76C38 64 79 11 124 18Q127 25 127 32V96Q127 127 96 127H32Q1 127 1 96Z" fill="#fff" opacity=".046"/>
+<rect x="2" y="2" width="124" height="124" rx="29" fill="none" stroke="url(#rim)" stroke-width="2"/><g transform="" filter="url(#lift5)"><path d="M17 61L46 31L65 50L83 32L111 59V90Q111 96 105 96H91V66L82 57L65 75L45 56L36 66V96H23Q17 96 17 90Z" fill="url(#side)" /><path d="M18 53L42 27Q46 22 51 27L64 41L78 27Q83 22 87 27L111 53V83Q111 88 106 88H94V61L82 49L65 66L46 49L34 61V88H22Q17 88 17 83V56Z" fill="url(#paper)" /><path d="M17 55L34 61V88H22Q17 88 17 83Z M111 54L94 61V88H106Q111 88 111 83Z" fill="url(#bright)" /><g transform="" filter="url(#lift2)"><circle cx="64" cy="85" r="16" fill="url(#pearl)" /><circle cx="58.4" cy="77.32" r="3.04" fill="#fff" /></g><g transform="translate(100 25) scale(0.6)" ><path d="M0 -10 Q1 -1 9 0 Q1 1 0 10 Q-1 1 -9 0 Q-1 -1 0 -10" fill="#fff" /></g></g></svg>

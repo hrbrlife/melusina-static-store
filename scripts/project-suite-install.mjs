@@ -1,6 +1,6 @@
 // Project the shared catalog into a disposable Alpha frontend. The development
 // checkout owns its installation policy, endpoint selection and signed icon map.
-import { readFileSync, writeFileSync, realpathSync } from "node:fs";
+import { cpSync, readdirSync, readFileSync, writeFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
@@ -26,9 +26,24 @@ assert.equal(installHandler(dest), installHandler(src), "Preserve the developmen
 // plan panels and failed whenever the surrounding layout changed.
 for (const name of ["bureau-suite.mjs", "suite-install.mjs", "market-navigation.mjs",
     "market-theme.mjs", "display-categories.js", "price.jsx", "price-summary.mjs",
-    "account-pricing.mjs", "app-notice.mjs", "workspace.svg", "market.css", "main.jsx"]) {
+    "account-pricing.mjs", "app-notice.mjs", "workspace.svg", "market.css", "main.jsx",
+    "Tour.jsx", "tour.css", "tour-scenes.json"]) {
   const shared = read(src, name);
   if (flag === "--write") writeFileSync(resolve(dest, name), shared);
   assert.equal(read(dest, name), shared, name);
 }
 console.log("Suite install controls and catalog match the release source.");
+
+// Publish the exact local images referenced by the trusted tour manifest.
+const media = resolve(src, "../public/assets/tours");
+const destination = resolve(dest, "../public/assets/tours");
+if (flag === "--write") cpSync(media, destination, { recursive: true });
+for (const name of readdirSync(media)) {
+  assert.match(name, /^[a-z0-9-]+(?:[.][a-z0-9-]+)*[.]webp$/);
+  assert.deepEqual(readFileSync(resolve(media,name)),readFileSync(resolve(destination,name)),name);
+}
+for (const name of ["pearl-bay.svg", "ailagoon.svg"]) {
+  const logo = "../public/icons/" + name;
+  if (flag === "--write") writeFileSync(resolve(dest,logo), read(src,logo));
+  assert.equal(read(dest,logo),read(src,logo));
+}

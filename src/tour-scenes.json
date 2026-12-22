@@ -1,0 +1,492 @@
+{
+  "v38a293urgrhgpppr5q15j3chfv965zhqvte5v3terdhfxrd4h5h": [
+    [
+      "f-doc5",
+      "Write your announcement.",
+      "Bring opening hours, prices and a short introduction together in a document you can share."
+    ]
+  ],
+  "fz7r56h1kr79g4v65cgxf7dv85ymt3ysas2em90739ry3vczt8t0": [
+    [
+      "prices",
+      "Set your prices.",
+      "Check each service against the time it takes. Keep your price list in one spreadsheet."
+    ]
+  ],
+  "sexh707e9gpems03ae8c71wn02ummdahaxh40tsnd1snapfp8420": [
+    [
+      "f-chart5",
+      "See your week at a glance.",
+      "Compare appointment targets and spot the days when you need more cover."
+    ]
+  ],
+  "q4332kctv72tw70z8cgfk0adxve57p12fe34vfyhcftactv6w360": [
+    [
+      "paint",
+      "Give your work a visual.",
+      "Sketch an idea or edit an image for your next announcement."
+    ]
+  ],
+  "v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh": [
+    [
+      "ailagoon-overview",
+      "Choose where your AI runs.",
+      "Connect a model on your own machine or choose a provider for your workspace."
+    ],
+    [
+      "ailagoon-catalog",
+      "Compare models side by side.",
+      "Check what each model can do before adding it to your workspace."
+    ]
+  ],
+  "vau6r6xst3mg96npt6zf0wkc1hzycrtzprd2su7z38myaudam3kh": [
+    [
+      "f-reply",
+      "Find a price mismatch.",
+      "Ask your assistant to compare your website with a price sheet. This example uses a scripted reply."
+    ]
+  ],
+  "trymnqgywrmc3pskv6160e7h2gjscm9kentjkeah6pnvyeqeq0kh": [
+    [
+      "f-card",
+      "Keep client details together.",
+      "Look up a client, check your notes and find the right way to reach them."
+    ]
+  ],
+  "p0wjp099ry06x0shap6ts270x55tn24pa5pt5029qdyhpqkaztv0": [
+    [
+      "f-calevent",
+      "Reserve time for your team.",
+      "Block a photo session on your calendar so it stays off your booking page."
+    ]
+  ],
+  "yrj9mjcakaz4rmadm6w4dcyqekdtfqdvhxxjensxh03crp96cg6h": [
+    [
+      "slotsafter",
+      "Only offer times you can keep.",
+      "Connect your calendar to your booking page. Busy times disappear without exposing the event."
+    ]
+  ],
+  "3d7mcsfj1c5xtuyg3ycxfq1fxd26vcwupa4w5ua7t8ypcsupd6uh": [
+    [
+      "concept-0.2.0-desktop",
+      "Build a shared notebook.",
+      "Keep project notes, photos and tasks together as your ideas take shape."
+    ]
+  ],
+  "quckdm544ydg12dmx8jt7t6vgnmy2trtt8jnsjv3afxvcfas4hvh": [
+    [
+      "vault",
+      "Keep your passwords separate.",
+      "Put sensitive logins in a dedicated vault with its own access permissions."
+    ]
+  ],
+  "uzf9ywxnkkuye221vfs3w63mhfm4f106g538qq59u0gap3u32p4h": [
+    [
+      "habitat-0.2.1-desktop",
+      "Check on your home.",
+      "Read the room temperature, see which lights are on and change them from your dashboard."
+    ]
+  ],
+  "pe3k6wapfczy7797n8xxu3qsn40sd1k4mvfmqv8kz2200dqavv50": [
+    [
+      "diff",
+      "Review a change before you publish.",
+      "Compare the old price with the new one and keep a record of the edit in MiniGit."
+    ]
+  ],
+  "yea96s13pj9d7ugxzjuc8447u0ar42drx8ty8vcy61zw130c1ueh": [
+    [
+      "vintage-desktop",
+      "Open a desktop in your browser.",
+      "Choose a Linux desktop or a browser session for the work you need to do."
+    ],
+    [
+      "f-vviewer",
+      "Review a post together.",
+      "Let your team see a signed-in browser for a day. Viewers see the entire screen and cannot post. Illustrated draft."
+    ]
+  ],
+  "wfy0c4706yw6rp70t4a4pse8c2spm0d4hdasya6vkc4fdhhyw86h": [
+    [
+      "answer",
+      "Answer your first enquiry.",
+      "Read the conversation and draft a reply from your team inbox."
+    ]
+  ],
+  "ar4the0nec9myt6k4h5qw7x4fgwnyg8r8nf42t84jygst97c7e3h": [
+    [
+      "retained-chat",
+      "Keep a conversation going.",
+      "Open a private room to exchange messages or start a call."
+    ]
+  ],
+  "xjdtxcy392qtrf317pyutxt2h5m022h291juzj1fs7023qsck3j0": [
+    [
+      "botbuilder",
+      "Turn a message into a booking.",
+      "Give your Telegram bot a booking button so your customers can go straight to your calendar."
+    ]
+  ],
+  "47der88w353m8ne2j009yj7yzh9dhhmgqfy8an66qt0za1cj0ax0": [
+    [
+      "f-checked",
+      "Review a supplier quote.",
+      "Check the cost, leave instructions and record who approved the order."
+    ]
+  ],
+  "8kea8reanvm5cw7awrxj8udguh5hf3yfcns01fmq7vq42ps2hvuh": [
+    [
+      "identity-review",
+      "Review an application.",
+      "Compare the identity information supplied with the checks your process requires."
+    ]
+  ],
+  "msgn23jkp96yrup53t1yv71ens7kpda7yw10p8aepdzg7rhqssdh": [
+    [
+      "opensanctions-workspace",
+      "Check a name before you decide.",
+      "Look for potential sanctions matches and investigate the results."
+    ]
+  ],
+  "pm1afskzvf2vfasvxhwktk0u0sq7um0942psrdzdhf7w463n92eh": [
+    [
+      "creeper-ops",
+      "Organise a background check.",
+      "Follow an investigation from the case workspace and review the available findings."
+    ]
+  ],
+  "trnexckeqk52ueny78tu571791g6e8s1wmyfq0c9djcdcr5xfchh": [
+    [
+      "r4-l-104-repairs-board",
+      "See what needs fixing.",
+      "Keep maintenance requests and the progress of each repair on one board."
+    ]
+  ],
+  "t3s9wv96ss92ka3eftxqg5qm8e5ezw07xyuk1xdm2prj1kn058wh": [
+    [
+      "r5-m-77-desk-after-release",
+      "Coordinate the repair.",
+      "Send a job to the right team and follow the handover from your operator desk."
+    ]
+  ],
+  "kwr1wh28napqprfqg585g4qtj9xvm7qyme5n0fhpz2ux3s9g8vhh": [
+    [
+      "r6-n-27-statement-nov",
+      "Check your owner statement.",
+      "Review rent and expenses for the month against your property agreement."
+    ]
+  ],
+  "ktkcf0aspy4eqqs079e3dnw3v5rkn54eg4vf3kxx1wvtx18xqsg0": [
+    [
+      "r5-m-19-job-sheet-1",
+      "Take the job sheet with you.",
+      "Give the person on site the work instructions and location they need."
+    ]
+  ],
+  "z9rf4c9x2shvsdyze467jwaqh8ntpzvd5q6gfmzht4apa5m4cv70": [
+    [
+      "hrbockregister-owner",
+      "Set up your staff register.",
+      "Start with the people you employ and keep staff records, contracts and leave together."
+    ]
+  ],
+  "te50yudqxksm9ghu3t4cpvfaaph4sh19a92n3u00z05m1uf46cd0": [
+    [
+      "hrbocksafety-owner",
+      "Record risks on site.",
+      "Give each safety issue a place to be reported and reviewed."
+    ]
+  ],
+  "6jgjw71rjqffp9r6w3hph0w2t8js3yfzpt9tkrcm2kfajmzqst4h": [
+    [
+      "hrbockacademy-owner",
+      "Plan staff training.",
+      "Keep track of courses and the qualifications your team needs."
+    ]
+  ],
+  "s3441hau5p52vc8vhfzmzkkp16p13ya1tmvp15ku5hm2kyqueaqh": [
+    [
+      "hrbockpayroll-owner",
+      "Prepare a pay run.",
+      "Review payroll and approvals before issuing payslips."
+    ]
+  ],
+  "y5s7mur3m4uhk854zw72rrd67mdm6v3gexh9z154hqm54gtp2fdh": [
+    [
+      "788d518309170193",
+      "Know which invoices are due.",
+      "Track invoices and follow the accounts for one business."
+    ]
+  ],
+  "sq892kn6dxe1p64t8cvw9pahgdkhayv02psk0qqj5dux8165mjq0": [
+    [
+      "drop-owner",
+      "Send a receipt to your bookkeeper.",
+      "Attach the receipt and add a note explaining what you bought."
+    ]
+  ],
+  "zw11cmrky3yg3gp8hxkauv51dzc6vhxncqhrqq0ew55fp8cnfhq0": [
+    [
+      "kb-audrey-03",
+      "Bring the accounts together.",
+      "Review the books of several businesses from one group workspace."
+    ]
+  ],
+  "17cvetufv21u043dkpu5q493rnf5854vw6f6ny9yt2sftpex43j0": [
+    [
+      "portal-owner",
+      "Share approved accounts.",
+      "Publish a selected statement for others to read in a separate portal."
+    ]
+  ],
+  "jv7fz1h3ut1fdzw2w8km9nev9xdyvwwsunp9kt5zg6421e1v378h": [
+    [
+      "kb-pia-04",
+      "Keep track of client work.",
+      "Check which books and deadlines need your attention."
+    ]
+  ],
+  "dv7ctghukh08epwfeukmuyztz95032jv3ua3r9cvpwqx1aananw0": [
+    [
+      "miniapp-owner",
+      "Give your static site an app icon.",
+      "Package a static app with its own name, release details and launch screen."
+    ],
+    [
+      "miniapp-settings-owner",
+      "Choose who gets access.",
+      "Set how people can open your published app."
+    ]
+  ],
+  "uw0ukgm06584v9ggjqqqt4dqwy6r2kergqajgg6q1rt398dh2510": [
+    [
+      "account-client",
+      "See your account activity.",
+      "Check balances and recent operations in your customer workspace."
+    ],
+    [
+      "account-counterparties",
+      "Find a saved counterparty.",
+      "Look up the recipient before preparing a payment."
+    ]
+  ],
+  "6gdgveudrer5a61hp8qkmxcn89wyce5uq1mg92ud40ugr2uj7mz0": [
+    [
+      "configuration-plan",
+      "Plan your configuration.",
+      "Review the services and settings you need for your CCA.SH installation."
+    ],
+    [
+      "ccash-config-workspace",
+      "Review your configuration.",
+      "Check which services are ready before sharing the workspace."
+    ]
+  ],
+  "vpj1c0z55jtgtrsv61pp237h2x7tx07htz96mu7ze92z57au9dh0": [
+    [
+      "d73da278fdf3cb84",
+      "Track a payment request.",
+      "Check the reference and status on a payment slip."
+    ],
+    [
+      "31b65c15ad77007e",
+      "Confirm the result.",
+      "See when a payment request has been completed."
+    ]
+  ],
+  "7htu16dens78fcfkc7u498sx33n0gsm25r0q8r5tqx0k7c5yft9h": [
+    [
+      "banking-ledger",
+      "Check your ledger setup.",
+      "Review the ledger accounts used by your Fineract installation."
+    ],
+    [
+      "configuration-plan",
+      "Plan the surrounding services.",
+      "Review the configuration used by your account services alongside the ledger.",
+      "CCA.SH · related setup"
+    ]
+  ],
+  "55ru3mytzq9swmfx0xvxzhaq71hwdhmxp3vus65c9th61ep2mu60": [
+    [
+      "telescreen-workspace",
+      "Start a screening review.",
+      "Check the cases that need investigation and the status of each review."
+    ],
+    [
+      "opensanctions-workspace",
+      "Look into a possible match.",
+      "Review the names and records behind a screening result.",
+      "OpenSanctions · related search"
+    ]
+  ],
+  "u1rf3x62sw2fk87ayxr2ku0fgyy9wj7gdjszx49rxeqgfp01fgjh": [
+    [
+      "instaco-workspace",
+      "Organise company formation.",
+      "Keep track of the steps in your Montana series LLC application."
+    ],
+    [
+      "case-station",
+      "Follow the review.",
+      "See how a formation application can move through a review process.",
+      "DueProcess · example casework"
+    ]
+  ],
+  "gcm92hhzx20xgtfakp0kpdywmav49m2p9wnq75rv35fez680j9k0": [
+    [
+      "instadao-workspace",
+      "Set up your organisation.",
+      "Review your starting configuration before you create a DAO."
+    ],
+    [
+      "process-builder",
+      "Define the approval process.",
+      "Plan who needs to approve a proposal before it moves ahead.",
+      "DueProcess · example workflow"
+    ]
+  ],
+  "ztxjck2pk8ecy6mxchrwprtss0vt8vgkfkx18vrjepk3vm4u5k0h": [
+    [
+      "file-workspace",
+      "Give your project its own drive.",
+      "Keep files in a dedicated Pearl and share access to the project."
+    ],
+    [
+      "cratelink-workspace",
+      "Organise shared work.",
+      "Keep the documents for one project in a workspace of their own."
+    ]
+  ],
+  "30k1u80j35a4w3cgg9kpkug6kad2pk70u5me30r3106f909e4qnh": [
+    [
+      "task-board",
+      "See where the work stands.",
+      "Arrange tasks by stage and keep the next action visible."
+    ],
+    [
+      "task-discussion",
+      "Keep feedback with the task.",
+      "Read the conversation in the same card as the work it describes."
+    ]
+  ],
+  "3z8v9rsdkj4xn4exfvq9arqax90g6h9r1q2vp36d91ef7g07ce10": [
+    [
+      "cyberteller-setup",
+      "Prepare your payment service.",
+      "Review CyberTeller configuration before you start issuing payment requests."
+    ],
+    [
+      "cyberteller-destinations",
+      "Check the destinations.",
+      "Review the payment destinations available to your team.",
+      "CyberTeller · destinations"
+    ]
+  ],
+  "hck466e5ath1p4k4z1hhmd75ujjhs6z4pexe3d230hsrzzs2dg2h": [
+    [
+      "template-scope",
+      "Check your domain setup.",
+      "See which services are ready and what you still need to configure."
+    ],
+    [
+      "6d1aa494c772a759",
+      "Keep each domain separate.",
+      "Check which configuration applies to each business domain."
+    ]
+  ],
+  "kcemn7du4wnacu6uh4aghd2qjm3r86u6ehcjj4pptpe9kkgfjuh0": [
+    [
+      "client-portal",
+      "Give clients a front door.",
+      "Bring the services you share with a client into a single portal."
+    ],
+    [
+      "portal-branding",
+      "Make your portal recognisable.",
+      "Choose the appearance and name your clients will see."
+    ]
+  ],
+  "40daz8m3zf6w1w34xgd64u6e73e11fyh4u3hvmjc3kwus9xseaj0": [
+    [
+      "operator-dashboard",
+      "Find the next case to review.",
+      "Track incoming applications and open the one that needs attention."
+    ],
+    [
+      "review-history",
+      "Follow a case in detail.",
+      "Review case history and the decisions that led to the current status.",
+      "DueProcess · example case history"
+    ]
+  ],
+  "6fgcyh19u239rvkc0j1rvz7htfsajapj0wgkn0efdzav0wdrfjvh": [
+    [
+      "sails-application",
+      "Follow an application.",
+      "See what has been submitted and which steps still need attention."
+    ],
+    [
+      "sails-terms",
+      "Review the terms.",
+      "Read the terms alongside the application before going further."
+    ]
+  ],
+  "xnh414uq5e7u0tnsnea53qrs7cg9sh6rckkx49facz8retmr4am0": [
+    [
+      "process-builder",
+      "Start with a reusable process.",
+      "Use an issuance template to set out the stages of a Sails application.",
+      "DueProcess · example workflow"
+    ],
+    [
+      "sails-terms",
+      "Put the template to work.",
+      "See the terms an issuer can review while working through the application.",
+      "Sails · example terms"
+    ]
+  ],
+  "qaz2jq6219hd62vyjpf79z47d6zp0pn61nn7wvwcu7sj31vrvq4h": [
+    [
+      "process-builder",
+      "Reuse your identity checks.",
+      "Define the review stages once and use them across applications.",
+      "DueProcess · example workflow"
+    ],
+    [
+      "identity-review",
+      "See what reviewers receive.",
+      "Check how an identity application appears to the reviewer.",
+      "NamedCoin · example review"
+    ]
+  ],
+  "zh9vyp4c4kwafr543p0haf8c2fwjvkvun122j54y1xguc4ngffq0": [
+    [
+      "identity-review",
+      "Choose the checks you need.",
+      "Set up the review requirements for the identity applications your team receives.",
+      "NamedCoin · application view"
+    ],
+    [
+      "review-history",
+      "Keep an audit trail.",
+      "See how completed checks can be reviewed alongside a case.",
+      "DueProcess · example case history"
+    ]
+  ],
+  "021x360jnqz798taefscu7r69a0xvvqyhfwfjadq8g2f9wuqm5h0": [
+    [
+      "account-client",
+      "Welcome a new customer.",
+      "Collect visitor details and route each application to the right account-opening process.",
+      "Popaye · customer workspace"
+    ],
+    [
+      "client-portal",
+      "Give customers a place to return to.",
+      "A client portal can bring the services that follow onboarding into one place.",
+      "ClientSpace · customer portal"
+    ]
+  ]
+}

@@ -1,5 +1,6 @@
 import { initTheme, setTheme } from "./market-theme.mjs";
 import "./market.css";
+import { MarketTour, featuredSuites, framesFor } from "./Tour.jsx";
 import workspaceIcons from "./workspace.svg?no-inline";
 import { AppNotice, PriceBook, InstallNotice, alphaStore } from "./price.jsx";
 import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";
@@ -544,6 +545,8 @@ function AppSuite({ suite, onSelect, onInstall, previewOnly }) {
           </button>
         )}
       </header>
+      {alphaStore && <MarketTour label={appTitle+" tour"} slides={framesFor(members)}
+        badge={item => <AppIcon app={item} size={42}/>} />}
       <div className={members.length === 5 ? "bureau-editors five" : "bureau-editors"}>
         {members.map(app => {
           const available = canStoreInstall(app);
@@ -577,8 +580,13 @@ function AppSuite({ suite, onSelect, onInstall, previewOnly }) {
 function AppCard({ app, onSelect, onInstall, previewOnly }) {
   const installable = canStoreInstall(app);
   const description = app.shortDescription || app.summary;
+  const preview = alphaStore && framesFor([app])[0];
   return (
     <article className="market-card">
+      {preview && <button className="card-preview" type="button" aria-label={"Preview " + app.name} onClick={() => onSelect(app.appId)}>
+        <img loading="lazy" src={"/assets/tours/" + preview.image + ".webp"} alt={preview.context || app.name}/>
+        <span>{preview.context || "View demo"}</span>
+      </button>}
       <button type="button" className="card-open" data-app-open={app.appId}
           aria-label={app.name} onClick={() => onSelect(app.appId)}>
         <AppIcon app={app} size={76} />
@@ -1677,6 +1685,8 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
           </button>
           {(app.categories || []).map(c => <Badge key={c}>{c}</Badge>)}
         </div>
+        {alphaStore && <MarketTour key={app.appId} label={app.name + " tour"} slides={framesFor([app])}
+          badge={item => <AppIcon app={item} size={42}/>} />}
         {/* connectivity badges */}
         {getConnectivityBadges(app.appId).length > 0 && (
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 24 }}>
@@ -1883,6 +1893,19 @@ function App() {
     });
   }, [publicApps, query, category, suiteIds, families]);
 
+  // Keep the full-width suites together so a suite never strands a single
+  // card in the row above. Search preserves the original catalog order.
+  const groups = useMemo(() => {
+    const rows = groupSuites(filtered, suiteIds);
+    if (!alphaStore || query.trim() || category !== "All") return rows;
+    const highlights = ["CanBoard", "CrateLink", "ClientSpace", "MiniApp"];
+    const priority = row => {
+      if (row.members) return highlights.length + 1;
+      const i = highlights.indexOf(row.name);
+      return i < 0 ? highlights.length : i;
+    };
+    return rows.sort((a,b) => priority(a) - priority(b));
+  }, [filtered, suiteIds, query, category]);
   const selectedApp = useMemo(() => publicApps.find((a) => a.appId === selectedId), [publicApps, selectedId]);
   const [detailInitTab, setDetailInitTab] = useState(null);
   const [detailInitSubTab, setDetailInitSubTab] = useState(null);
@@ -1917,8 +1940,8 @@ function App() {
       <header className="bazaar-head">
         <div className="market-wrap">
           <h1 className="market-brand">
-            <img src={LOGO_URL} alt="" width="32" height="32" />
-            <span>{alphaStore ? "PEARL BAY 🇱🇺" : "Melusina"}</span>App Bazaar
+            <img className={alphaStore ? "bay-mark" : undefined} src={alphaStore ? "/icons/pearl-bay.svg" : LOGO_URL} alt="" width="32" height="32" />
+            <span>{alphaStore ? "Pearl Bay 🇱🇺" : "Melusina"}</span>App Bazaar
           </h1>
           <label className="market-search">
             <Icon name="search" />
@@ -1948,6 +1971,13 @@ function App() {
           </select>
         </div>
         {families.length > 0 && !query.trim() && (category === "All" || category === "Suites") && (
+          <>
+          {alphaStore && <MarketTour heading label="Explore suites" slides={featuredSuites(families)}
+            onExplore={family => {
+              setQuery(family.name);
+              setCategory("All");
+              requestAnimationFrame(() => document.getElementById("catalog-summary")?.focus());
+            }} />}
           <nav className="suite-shortcuts" aria-label="Browse app suites">
             {families.map(family => (
               <button type="button" key={family.id}
@@ -1962,6 +1992,7 @@ function App() {
               </button>
             ))}
           </nav>
+          </>
         )}
       </div>
 
@@ -2039,7 +2070,7 @@ function App() {
             gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 409px), 1fr))",
             gap: 16,
           }}>
-            {groupSuites(filtered, suiteIds).map((app, i) => !app.appId && Array.isArray(app.members) ? (
+            {groups.map((app, i) => !app.appId && Array.isArray(app.members) ? (
               <AppSuite key={app.appTitle} suite={app} previewOnly={previewOnly} onSelect={onSelect} onInstall={onInstall} />
             ) : (
               <div key={app.appId} style={{ animationDelay: `${i * 60}ms` }}>

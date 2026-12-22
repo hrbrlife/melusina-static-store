@@ -1,0 +1,151 @@
+/* The tour stays still while content changes. Match the sign-in film palette. */
+.product-tour {
+  --foam: #a6eee0;
+  container: tour / inline-size;
+  background: radial-gradient(ellipse at 86% 8%, #135763 0, transparent 66%), #102832;
+  position: relative; isolation: isolate; overflow: hidden;
+  border-radius: 22px; display: grid; grid-template-columns: minmax(0, .87fr) minmax(0, 1.15fr);
+  color: #fff; font: 500 15px/1.48 Inter, system-ui, sans-serif;
+  text-align: left; margin: 0 0 26px; width:100%;
+}
+.product-tour::before {
+  content: ""; position:absolute; inset:0; z-index:-1;
+  background: repeating-radial-gradient(ellipse 75% 124% at 92% 168%, transparent 0 18px,#ace2ec19 19px,transparent 20px);
+}
+.tour-copy { display:flex; flex-direction:column; padding: 3cqw 1cqw 3cqw 3.45cqw; justify-content:center; min-width:0; }
+.tour-kicker, .tour-tools, .tour-buttons, .tour-dialog > div {display:flex;align-items:center}
+.tour-kicker {gap:14px;color:var(--foam);font-weight:620;font-size:clamp(16px,1.66cqw,20px)}
+.tour-kicker img {object-fit:contain; border-radius:11px;flex:none;}
+#root .tour-caption h3 {
+  color:white; font: 660 clamp(30px,3.55cqw,48px)/1.07 Inter,sans-serif; text-transform:none;
+  letter-spacing:-.048em; text-wrap:balance; margin: 18px 0 14px; max-width:19ch;
+}
+.tour-caption p {font:450 clamp(15px,1.42cqw,18px)/1.52 Inter,sans-serif;max-width:45ch;color:#d9ebef;margin:0;text-wrap:pretty;}
+.tour-tools {flex-wrap:wrap;gap:12px;margin-top:24px;}
+.tour-buttons {gap:8px;font-variant-numeric:tabular-nums;white-space:nowrap; font-size:14px}
+#root .product-tour button {
+  display:inline-flex;align-items:center;justify-content:center;padding:0;
+  background:transparent;color:inherit;font:inherit;border:0;text-align:left;
+}
+#root .tour-tools button,#root .tour-dialog button,.tour-zoom {
+  height:42px;width:42px;flex:none;border-radius:50%;border:1px solid #e0fffa54;
+}
+#root .tour-tools button:hover,#root .tour-dialog button:hover {background:#ffffff20}
+#root .tour-tools .tour-explore {
+  height:44px;width:auto;padding:0 16px 0 20px;border-radius:30px;background:var(--foam);color:#082731;
+  gap:8px;font-weight:650;margin-right:5px;
+}
+#root .tour-explore:hover {background:#dcfff8}
+#root .product-tour button:focus-visible {outline:3px solid #a6eee0;outline-offset:3px}
+#root .product-tour .tour-screen {
+  display:block;position:relative;align-self:center;cursor:zoom-in;
+  margin:2.55cqw 2.65cqw 2.55cqw 2.1cqw;overflow:hidden;
+  border:1px solid #ffffff36;aspect-ratio:1.6;border-radius:14px;background:#16323e;
+  box-shadow:0 13px 32px #0003;
+}
+.tour-screen img.tour-shot {display:block;width:100%;height:100%;object-fit:contain;}
+.tour-zoom {display:grid;place-items:center;position:absolute;right:11px;bottom:11px;background:#081d2be6;color:#fff}
+.tour-context {position:absolute;bottom:12px;left:8px;max-width:75%;background:#102832ef;color:#eff;padding:4px 8px;border-radius:6px;font-size:12px;}
+.tour-steps {display:flex;position:absolute;bottom:0;left:0;right:0;gap:4px;}
+#root .tour-steps button {flex:1;align-items:flex-end;height:20px;}
+.tour-steps button span {display:block;width:100%;height:4px;background:#d7f7ff32}
+.tour-steps button:is(:hover,[aria-current]) span {background:#70bdb5}
+.tour-steps button i {height:100%;display:block;background:var(--foam);transform-origin:0 0;animation:tour-clock 8s linear both}
+@keyframes tour-clock {from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes tour-reveal {from{opacity:.42}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference) {
+ .tour-shot,.tour-caption {animation:tour-reveal .55s ease-out both}
+}
+@media(prefers-reduced-motion:reduce) {.tour-steps button i {animation:none}}
+.tour-dialog {
+  color:white; background:#0b2029; width:min(94vw,1536px);max-width:96vw;
+  border:1px solid #ffffff35; padding:12px 20px; border-radius:20px; margin:auto; max-height:96dvh;
+}
+.tour-dialog::backdrop {background:#031019dd}
+.tour-dialog img {display:block;max-height:calc(94dvh - 163px);width:100%;object-fit:contain;border-radius:9px}
+.tour-dialog>div {gap:15px;margin-bottom:12px}
+.tour-dialog strong {margin-right:auto}
+.tour-dialog p {font:450 15px/1.45 Inter,sans-serif;color:white;margin:12px 0 4px}
+#root .bureau-suite .product-tour {margin:14px 0 20px;}
+#root .bureau-suite {padding:clamp(12px,1.7vw,24px);border-radius:24px;}
+#root .bureau-suite>header {padding:0 0 8px;border:0;background:transparent;gap:16px;}
+#root .bureau-suite>header h2 {font-size:clamp(22px,2.1vw,30px);letter-spacing:-.035em;}
+#root .bureau-editors {gap:16px;padding:0}
+#root .bureau-editors article {border-radius:16px;background:var(--chrome);padding:10px 6px}
+#root .bureau-editors .bureau-details img {width:68px!important;height:68px!important}
+#root .bureau-purpose {padding:0 13px 12px;font:450 14px/1.5 Inter,sans-serif}
+#root .bureau-editors footer {padding:9px 10px 3px}
+#root .product-tour .tour-kicker img {width:42px!important;height:42px!important}
+#root .tour-dialog .tour-buttons button {width:38px;height:38px}
+#root .suite-shortcuts {display:flex;gap:10px;overflow-x:auto;scrollbar-width:thin;padding:4px 2px 10px;margin:0;}
+#root .suite-shortcuts button {flex:1 0 auto;padding:10px 13px;border-radius:15px;min-height:64px}
+#root .suite-shortcuts img {width:38px;height:38px}
+#root .featured-tour {margin:20px 0 12px;}
+#root .market-card .card-preview {
+  background:var(--chrome);border:0;padding:14px 14px 0;display:block;width:100%;cursor:pointer;color:var(--sub);position:relative;
+}
+#root .card-preview img {display:block;width:100%;aspect-ratio:2.15;object-fit:cover;object-position:top;border-radius:10px 10px 0 0;}
+#root .card-preview span {position:absolute;bottom:10px;right:10px;background:#102832eb;color:#fff;padding:6px 12px;border-radius:24px;font:550 12px Inter,sans-serif}
+#root .market-card:has(.card-preview) {display:flex;flex-direction:column;overflow:hidden;border-radius:18px}
+#root .market-card:has(.card-preview) footer {margin:0 16px;padding:12px 0;border-top:1px solid var(--edge)}
+#root .market-card:has(.card-preview) .card-details {display:inline-flex}
+#root .market-card:has(.card-preview) .card-open {padding:18px;align-items:start}
+@container tour (max-width:940px) {
+  .tour-tools {gap:8px} .tour-buttons {gap:4px}
+  #root .tour-tools .tour-explore {padding-inline:13px;font-size:14px;margin:0}
+}
+@media(max-width:850px) {
+ .product-tour {grid-template-columns:1fr; border-radius:17px}
+ .tour-copy {padding:8px 20px 25px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+ .tour-kicker {gap:10px}
+ #root .product-tour .tour-kicker img {width:34px!important;height:34px!important;}
+ .tour-caption {grid-column:1/-1}
+ #root .tour-caption h3 {margin:3px 0 9px;max-width:none;font-size:clamp(25px,6.6cqw,34px)}
+ .tour-caption p {max-width:60ch;}
+ .tour-tools {margin:0;gap:6px;grid-area:1/2}
+ #root .product-tour .tour-screen {grid-row:1;margin:14px 14px 10px;border-radius:11px;}
+ #root .tour-tools button,.tour-zoom {width:38px;height:38px}
+ #root .tour-tools .tour-explore {grid-area:3/1/4/-1;justify-self:start;margin-top:3px;}
+ .featured-tour .tour-tools {display:contents;}
+ .featured-tour .tour-buttons {grid-area:1/3;}
+ .featured-tour .tour-copy {grid-template-columns:1fr auto auto;}
+ .featured-tour .tour-tools>button:not(.tour-explore) {grid-area:1/2}
+ .tour-dialog {padding:10px;}
+ .tour-dialog>div {flex-wrap:wrap;gap:6px;}
+ .tour-dialog img {max-height:calc(94dvh - 220px)}
+}
+@container tour (max-width:385px) {
+ .tour-kicker {font-size:14px; gap:7px;line-height:1.25}
+ .tour-copy {padding-inline:14px;gap:6px}
+ #root .product-tour .tour-kicker img {width:27px!important;height:27px!important;}
+ .tour-buttons {font-size:12px;gap:3px}
+ #root .tour-tools button,.tour-zoom {width:33px;height:33px;}
+ .tour-caption p {font-size:14px}
+}
+#root .market-brand .bay-mark {filter:none}
+#root .product-tour .tour-caption p, #root .tour-dialog p {color:#dcf0f3}
+#root .product-tour .tour-dialog p {margin:12px 0 4px}
+#root .bureau-suite .tour-kicker img {object-fit:contain}
+#root .tour-caption h3 {overflow-wrap:anywhere}
+@media(min-width:1200px){
+  #root .suite-shortcuts {display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;overflow:visible}
+  #root .suite-shortcuts button {flex-direction:column;justify-content:center;text-align:center;padding:11px 3px;gap:6px;min-width:0;font-size:13px;letter-spacing:-.02em}
+  #root .suite-shortcuts button small {margin-top:3px;font-size:12px}
+  #root .suite-shortcuts img {height:42px;width:42px}
+}
+@media(min-width:851px) {
+  #root .tour-caption {min-height:clamp(204px,17cqw,226px)}
+  #root .tour-tools {margin-top:10px}
+}
+@media(max-width:850px) {
+  #root .tour-caption {min-height:146px}
+}
+#root .tour-dialog .tour-scroll {display:block;overflow:auto;max-height:calc(94dvh - 163px);overscroll-behavior:contain}
+#root .tour-dialog .tour-scroll button {display:block;width:100%;height:auto;border:none;cursor:zoom-in;border-radius:8px}
+#root .tour-dialog .tour-scroll .actual-size {width:max-content;cursor:zoom-out}
+#root .tour-dialog .tour-scroll .actual-size img {width:auto;max-width:none;max-height:none}
+@media(max-width:850px) {#root .tour-dialog .tour-scroll {max-height:calc(94dvh - 220px)}}
+@container tour (max-width:330px) {
+  .tour-kicker {min-height:36px}
+  .featured-tour .tour-caption {min-height:152px}
+}

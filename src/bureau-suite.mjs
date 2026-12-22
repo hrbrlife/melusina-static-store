@@ -96,7 +96,7 @@ export const SUITES = Object.freeze([
   { id: "mipropti", name: "MiPropti Suite", icon: "/mipropti.svg", apps: MIPROPTI },
   { id: "hrbock", name: "HrBock Suite", icon: "/hrbock.svg", apps: HRBOCK },
   { id: "keesbuch", name: "KeesBbuch Suite", icon: "/keesbuch.svg", apps: KEESBUCH },
-  { id: "ailagoon", name: "AiLagoon Suite", icon: "/ailagoon.svg", apps: AILAGOON },
+  { id: "ailagoon", name: "AiLagoon", icon: "/ailagoon.svg", apps: AILAGOON },
   { id: "coms", name: "Coms Suite", icon: "/coms.svg", apps: COMS },
   { id: "compliance", name: "Compliance Suite", icon: "/compliance.svg", apps: COMPLIANCE },
   { id: "toolbox", name: "Toolbox Suite", icon: "/toolbox.svg", apps: TOOLBOX },
@@ -197,8 +197,10 @@ function validatedMembers(suites, apps, id, name, allowed) {
   if (!Array.isArray(suites) || !Array.isArray(apps)) return [];
   const matches = suites.filter(suite => suite?.id === id);
   if (matches.length !== 1) return [];
-  // The earlier Alpha catalog used HRbock. Accept that exact spelling during rollout.
-  if (matches[0].name !== name && !(id === "hrbock" && matches[0].name === "HRbock Suite")) return [];
+  // Support the exact names in the previous signed Alpha catalog during rollout.
+  if (matches[0].name !== name &&
+      !(id === "hrbock" && matches[0].name === "HRbock Suite") &&
+      !(id === "ailagoon" && matches[0].name === "AiLagoon Suite")) return [];
   const members = matches[0].members;
   if (!Array.isArray(members) || members.length !== Object.keys(allowed).length) return [];
   const ids = [];

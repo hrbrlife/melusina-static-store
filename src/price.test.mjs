@@ -66,22 +66,22 @@ test("the Store distinguishes extra Pearls from whole-app prices and includes th
     ["KeesBbuch Drop", 2, 5000],
     ["KeesBbuch Practice", 2, 5000],
   ].map(a => [...a, "year", "pearl", 0]));
-  assert.equal(read("pearl").plans[0].card, "2.20 MLSNA/year");
-  assert.equal(previewPrice(book.offers.filter(o => o.name === "Jinn")).terms, "1 MLSNA/year");
+  assert.equal(read("pearl").plans[0].card, "2.20 EUR/year");
+  assert.equal(previewPrice(book.offers.filter(o => o.name === "Jinn")).terms, "1 EUR/year");
   const pair = (scope, once, year) => ["once","year"].map((term, i) =>
     ({ term, scope, name: "Fixture", free: 3, trial: 14, amount: i ? year : once }));
   const diagram = priceSummary(pair("pearl", 8000, 3000), 1000);
   const whole = priceSummary(pair("app", 25000, 10000), 1000);
   assert.equal(diagram.title, "Per extra Pearl");
   assert.equal(diagram.terms, "3 free Pearls · One 14-day trial");
-  assert.equal(diagram.plans[0].base, "8 MLSNA once or 3 MLSNA/year");
-  assert.equal(diagram.plans[0].card, "8.80 MLSNA once or 3.30 MLSNA/year");
+  assert.equal(diagram.plans[0].base, "8 EUR once or 3 EUR/year");
+  assert.equal(diagram.plans[0].card, "8.80 EUR once or 3.30 EUR/year");
   assert.equal(whole.title, "Whole app");
-  assert.equal(whole.plans[0].card, "27.50 MLSNA once or 11 MLSNA/year");
+  assert.equal(whole.plans[0].card, "27.50 EUR once or 11 EUR/year");
   const ai = book.offers.filter(o => o.name === "AiLagoon");
   assert.deepEqual(ai, []);
   assert.throws(() => compile({ ...source, hosted: { ...source.hosted, models: [{...source.hosted.models[0],available:true}] } }, catalog));
-  assert.equal(priceText({ term: "once", amount: 50001 }, 1000), "55.002 MLSNA once");
+  assert.equal(priceText({ term: "once", amount: 50001 }, 1000), "55.002 EUR once");
 });
 
 test("a broken or incomplete price list never masquerades as a free store", async () => {
@@ -93,7 +93,7 @@ test("a broken or incomplete price list never masquerades as a free store", asyn
   }
   const read = scope => previewPrice(book.offers.filter(o => o.scope === scope && o.name !== "AiLagoon"));
   assert.equal(read("pearl").scope, "Per extra Pearl");
-  assert.equal(previewPrice([book.offers[0]]).terms, "2 MLSNA/year");
+  assert.equal(previewPrice([book.offers[0]]).terms, "2 EUR/year");
   assert.equal(read("app").title, "Free app license");
   const old = previewPrice([{ ...book.offers[0], scope: "app", trial: 14 }]);
   assert.equal(old.title, "3 free Pearls · 14-day trial");

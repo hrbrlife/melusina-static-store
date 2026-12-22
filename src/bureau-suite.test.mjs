@@ -77,7 +77,7 @@ test("nine suites retain all thirty-four launchers and group both RoboVous and C
   const view = groupSuites(installed, sets);
   assert.deepEqual(view.map(r => r.appTitle),
     ["Bureau Suite", "Robofolio", "MiPropti Suite", "HrBock Suite", "KeesBbuch Suite",
-      "AiLagoon Suite", "Coms Suite", "Compliance Suite", "Toolbox Suite"]);
+      "AiLagoon", "Coms Suite", "Compliance Suite", "Toolbox Suite"]);
   assert.deepEqual(view.map(r => r.members.length), [4, 5, 3, 5, 5, 2, 3, 4, 3]);
   assert.deepEqual(view[1].members.map(m => m.appId), [
     ROBOFOLIO.contacts, ROBOFOLIO.cal, ROBOFOLIO.secrets, ROBOVOUS, ROBOFOLIO.concept,

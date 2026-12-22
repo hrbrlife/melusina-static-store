@@ -31,7 +31,7 @@ export function priceText(row, feeBps = 0) {
   const amount = total.toLocaleString(undefined, {
     minimumFractionDigits: Number.isInteger(total) ? 0 : 2, maximumFractionDigits: 3,
   });
-  return amount + " MLSNA" + ({ month: "/month", year: "/year", once: " once" })[row.term];
+  return amount + " EUR" + ({ month: "/month", year: "/year", once: " once" })[row.term];
 }
 
 export function priceSummary(rows, feeBps) {
@@ -138,7 +138,7 @@ export function previewPrice(rows) {
     return { title: "Free plan", terms: "Paid plans from " + priceText(lowest) };
   }
   if (rows[0].euroCents) return { title: free + " free Pearls", scope: "Per extra Pearl",
-    terms: "€" + rows[0].euroCents / 100 + " once · " + rows[0].amount / 1000 + " test MLSNA" };
+    terms: "€" + rows[0].euroCents / 100 + " once" };
   const title = [free && (free + " free " + (free === 1 ? "Pearl" : "Pearls")),
     trial && (trial + "-day trial")].filter(Boolean).join(" · ");
   return { title, terms: rows.map(row => priceText(row)).join(" or "),

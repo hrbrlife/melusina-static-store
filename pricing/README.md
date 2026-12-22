@@ -13,6 +13,12 @@ Review the generated revision. Deploy the same artifact as the Shell operator's 
 
 The service fee is in basis points. The Alpha setting of 1,000 means 10% for test SOL and test cards. An MLSNA payment carries no conversion fee. A checkout pauses for explicit confirmation in CyberTeller test mode. No live Stripe session is created.
 
+## Vintage resources
+
+The optional `resources` list pairs the signed Vintage app ID and name with both `browser` and `desktop`. Each has an exact decimal `perMinute` price in test MLSNA and an integer `included` allowance of minutes per account per UTC month. The compiler converts the price to milli-MLSNA. Resource rules participate in the revision alongside the ten license and AI offers. A new revision requires the owner to approve Vintage spending again. The Shell preserves any recorded spending for that month.
+
+App installation and Pearl creation in Vintage are free. The first active Chromium hour costs 0.350 after 10 included minutes. The first development desktop hour costs 0.605 after 5 included minutes. Account-funded minutes have no second payment fee. Keep supplier terms and commission records out of the public manifest. Publish both price book copies with an updated Shell that understands the schedule.
+
 ## Alpha storefront
 
 The Shell supplies only a light or dark theme and an optional public app ID to the public Bazaar. The private balance stays in the Shell. The Bazaar verifies the published revision for completeness and displays prices from the same book as the Shell, including free allowances, manual terms, extra-Pearl versus whole-app coverage and card or SOL totals. The Shell requotes before payment. Missing or partial prices show a retry action.

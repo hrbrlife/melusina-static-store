@@ -1,6 +1,6 @@
 # Alpha prices
 
-The publisher chooses an app ID and the matching signed catalog name. Edit the reviewed Alpha manifest in this directory. Use exact decimal MLSNA strings (up to three places). Set the scope to `app` or `pearl` and provide `once`, `year` or both. The first `free` new Pearls are covered and the next receives one `trial` in days. Existing Pearls retain access. AiLagoon includes two concurrent Pearls. Its additional Pearl license is a one-time €2 reference price, represented by 2 test MLSNA on Alpha. Input and output prices in the hosted preview are integer millionths of a euro per million tokens, before general account discounts. The compiler rejects enabled providers until a separate reviewed connection and metering release. All prices are test values.
+The publisher chooses an app ID and the matching signed catalog name. Edit the reviewed Alpha manifest in this directory. Use exact decimal MLSNA strings (up to three places). Set the scope to `app` or `pearl` and provide `once`, `year` or both. The first `free` new Pearls are covered and the next receives one `trial` in days. Existing Pearls retain access. AiLagoon has no license charge. Before using monthly credits or paid inference, the owner must approve a spending limit for that Pearl in the Shell. Input and output prices in the hosted preview are integer millionths of a euro per million tokens, before general account discounts. The compiler rejects enabled providers until a separate reviewed connection and metering release. All prices are test values.
 
 Run the compiler after verifying the package catalog. The catalog is an input and remains byte-for-byte unchanged.
 
@@ -27,8 +27,18 @@ For the isolated remote-development build, use this checkout's UI source, HTML a
 
 ## Account plans and storage
 
-The account section sets included active Pearl slots, decimal megabytes, and monthly and annual prices. Account prices and packs use integer milli-MLSNA. One test MLSNA represents €1 on Alpha. Discounts are in basis points. The Shell validates the same fields as the compiler and Bazaar. Only Ultra has unlimited slots and includes all catalog licenses during its paid term. Third-party provider invoices are outside this offer.
+The account section sets included active Pearl slots, decimal megabytes, and monthly and annual prices. Account prices and packs use integer milli-MLSNA. One test MLSNA represents €1 on Alpha. Discounts are in basis points. The Shell validates the same fields as the compiler and Bazaar. Pro and Ultra have unlimited slots. Use runtimeBps for hourly sessions, extra storage and the future CPU tariff. Only discountBps applies to AI inference. aiCredits is the monthly shared allowance in milli-MLSNA. Ultra includes all catalog licenses during its paid term. Third-party provider invoices are outside this offer.
 
 Additional capacity comes in one-month packs. Owners can add more than one, with a separate confirmation for each. The storage discount also applies to the storage pack. Vintage saves and retained Pearl data count toward one shared account quota. Publishing a second per-Pearl disk tariff with an account plan is rejected. No overage charge or renewal is automatic. Plan changes invalidate Vintage spending approval when the session rate changes.
 
 The account schedule is an Alpha candidate. Publishing the JSON alone cannot activate checkout. Test a matching Shell, checkout worker and Store together and obtain release approval before changing the active price book.
+
+## Standalone comparison and calculator
+
+With Store dependencies installed, build the same comparison used in the Bazaar with the compiled account tariff and Shell artwork.
+
+```sh
+scripts/build-pricing-preview.sh /tmp/alpha-mlsna.json ../shell /tmp/pearl-bay-pricing.html
+```
+
+Open the file directly in a browser. The estimate runs offline and does not create an order. Indie, Pro and Ultra allow custom handles. The Shell checks the active account plan again when saving a new handle.

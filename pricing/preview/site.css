@@ -1,0 +1,88 @@
+:root { --paper:white; --chrome:#f6f9fc; --text:#122943; --sub:#465f78; --ink:#0958ab; --edge:#dce6ef; --hover:#eaf1f8; --selected:#e4f2ff; --success:#046657; font-family:Inter, system-ui, sans-serif; color:var(--text); background:var(--chrome); }
+* { box-sizing:border-box; }
+body { margin:0; background:radial-gradient(ellipse at 87% 2%,#dff5f7,transparent 32%),linear-gradient(180deg,#f9fcff,transparent 50%); }
+#root { max-width:1270px; margin:auto; padding:0 clamp(16px,4vw,48px); }
+header,footer,.brand,nav,.presets { display:flex; align-items:center; gap:20px; }
+header,footer { justify-content:space-between; padding:21px 0; font-size:14px; }
+header { border-bottom:1px solid var(--edge); }
+.brand { gap:8px; font-size:17px; font-weight:700; letter-spacing:-.03em; }
+.brand img { width:32px; height:38px; }
+nav { gap:32px; color:var(--sub); font-weight:500; }
+.preview { border:1px solid #bfdcde; padding:6px 12px; color:#155967; background:#ecfbfc; border-radius:20px; font-size:12px; font-weight:600; }
+a { color:inherit; text-decoration:none; }
+a:hover { color:var(--ink); }
+main > section { padding-top:clamp(24px,3vw,42px); }
+h1,h2 { font-size:clamp(32px,3.8vw,52px); margin:0 0 8px; letter-spacing:-.052em; line-height:1.12; }
+h2 { font-size:clamp(27px,3vw,37px); }
+.lead { font-size:clamp(15px,1.5vw,19px); line-height:1.5; margin:0; }
+.lead,.info,small,.tips,details p,footer { color:var(--sub); }
+.tips { display:grid; grid-template-columns:repeat(3,1fr); gap:26px; font-size:14px; line-height:1.6; margin:24px 0 8px; }
+.tips div { border-top:2px solid #cfe1ef; padding:16px 4px; }
+.tips b { display:block; font-size:16px; color:var(--text); margin-bottom:5px; }
+button,select,input { font:inherit; color:inherit; }
+button,select,summary { cursor:pointer; }
+:focus-visible { outline:3px solid #3095d5; outline-offset:2px; }
+#estimate:focus { outline:none; }
+.presets { flex-wrap:wrap; gap:10px; margin:20px 0; }
+.presets button { border:1px solid var(--edge); border-radius:12px; padding:10px 16px; font-size:14px; background:white; min-height:44px; font-weight:500; }
+.presets button[aria-pressed=true],.presets button:hover { color:var(--ink); background:var(--selected); border-color:#81afdf; }
+.estimate { display:grid; grid-template-columns:1.2fr 1fr; gap:24px; }
+.inputs,.invoice { padding:clamp(18px,2.4vw,34px); border-radius:20px; }
+.inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; background:white; border:1px solid var(--edge); }
+.inputs label { font-size:14px; font-weight:500; }
+.inputs select,.inputs input { padding:10px; display:block; width:100%; min-height:44px; margin-top:7px; background:var(--chrome); border:1px solid #b1c6dc; border-radius:9px; font-size:16px; color:var(--text); }
+.full { grid-column:1/-1; }
+.inputs small,.info,footer { font-size:14px; line-height:1.55; }
+.invoice { background:linear-gradient(135deg,#102b53,#075875); color:white; font-variant-numeric:tabular-nums; }
+.invoice > span { color:#bcddec; font-size:15px; }
+.invoice strong { display:block; font-size:clamp(32px,3.7vw,50px); margin:10px 0 24px; letter-spacing:-.04em; overflow-wrap:anywhere; }
+.invoice > div { display:flex; justify-content:space-between; padding:11px 0; border-top:1px solid #ffffff30; gap:5px; flex-wrap:wrap; font-size:15px; }
+.invoice p { font-size:15px; color:#bcf9e3; margin-top:18px; }
+.invoice button { min-height:44px; padding:12px 16px; border:0; border-radius:12px; color:#0a4146; background:#c0f5e8; font-weight:600; }
+#details { margin-bottom:52px; }
+details { border-bottom:1px solid #cfdfec; }
+summary { padding:20px 0; font-weight:600; }
+details p { line-height:1.7; margin:0 0 18px; max-width:80ch; }
+@media (max-width:760px) {
+  header { gap:8px; padding:15px 0; } .brand { font-size:15px; gap:5px; } .brand img { width:25px; }
+  nav { display:none; } .preview { font-size:11px; padding:6px 8px; }
+  .tips,.estimate { grid-template-columns:1fr; gap:10px; }
+  .tips div { padding:9px 0; } .inputs { gap:12px; }
+  .inputs label { display:grid; align-content:space-between; font-size:13px; }
+  .presets { gap:5px; } .presets button { font-size:13px; padding:8px; }
+}
+@media (max-width:390px) { .inputs {grid-template-columns:1fr;} }
+@media print {
+  @page {size:A4 landscape; margin:10mm;}
+  #plans .pc-frame th, #plans .pc-frame td { padding-block:4px; }
+  #plans .pc-frame thead th { padding-block:10px; }
+  #root { padding:0; } body { background:white; print-color-adjust:exact; }
+  header { padding:0 0 7px; } main > section { padding-top:14px; }
+  #estimate,#details { break-before:page; }
+  .pc-frame .pc-all {display:table!important;} .pc-frame .pc-pair,nav,tfoot,.presets,footer,.tips {display:none!important;}
+  .pc-frame th,.pc-frame td {padding-block:8px;} .pc-tools [aria-pressed=false] {display:none;}
+  h1 {font-size:30px;} .lead { font-size:16px; } .pc-compare .pc-tools {margin-block:10px;}
+  details p {font-size:13px; margin-bottom:6px; line-height:1.42; max-width:110ch;} summary {padding-block:9px;}
+}
+.list { margin-top:22px; background:white; border:1px solid var(--edge); border-radius:18px; overflow:hidden; }
+.list table { border-collapse:collapse; width:100%; table-layout:fixed; font-size:clamp(13px,1.3vw,16px); }
+.list th,.list td { text-align:left; padding:13px clamp(8px,2vw,24px); border-bottom:1px solid var(--edge); overflow-wrap:anywhere; }
+.list th { font-weight:600; }
+.list thead { background:#e9f2fb; color:#154a7b; }
+.list tbody tr:last-child > * { border:0; }
+.counts { margin:0; border-top:1px solid var(--edge); }
+.counts summary { font-size:14px; padding:13px 0; color:var(--ink); }
+.counts label { display:grid; grid-template-columns:1fr 94px; align-items:center; gap:12px; }
+@media print {
+  #apps { break-before:page; }
+  .list td,.list th { padding:8px 18px; }
+  .tips { display:grid; margin:4px 0; font-size:12px; line-height:1.45; }
+  .tips div { padding:7px; }
+  #plans .tips,.counts {display:none;}
+  .inputs,.invoice { padding:16px; }
+  .inputs {gap:8px;}
+  .inputs select,.inputs input { padding:6px; min-height:32px; }
+  .info {font-size:12px;}
+  #estimate > .lead {display:none;}
+  .pc-frame .pc-cost b { font-size:24px; }
+}

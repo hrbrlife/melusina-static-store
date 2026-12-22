@@ -1,6 +1,7 @@
+import PlanComparison, { PlanIcon, customHandle } from "./PlanComparison.jsx";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
-  euros, gigabytes, runtimePrice, storagePackPrice, previewPrice, priceSummary, validateBook,
+  euros, gigabytes, runtimePrice, previewPrice, priceSummary, validateBook,
 } from "./price-summary.mjs";
 import { ALPHA_SHELL } from "./alpha-install.js";
 
@@ -90,6 +91,7 @@ const licensePlan = account => account.plans.find(p => p.allLicenses).name;
 // or starts a subscription. All purchases go through the authenticated Shell.
 function ComparePlans({ book }) {
   const dialog = useRef(null);
+  const [annual, setAnnual] = useState(false);
   const { account } = book;
   return <>
     <button className="compare-plans" type="button" aria-haspopup="dialog"
@@ -103,23 +105,13 @@ function ComparePlans({ book }) {
         </header>
         <div className="plan-content">
           <AlphaTerms book={book} />
-          <div className="plan-grid plan-details">
-            {account.plans.map(plan => <article key={plan.id}>
-              <h3>{plan.name}</h3>
-              <p><strong>{euros(plan.month)}</strong>/month</p>
-              <p>{plan.year ? "or " + euros(plan.year) + "/year" : "No subscription"}</p>
-              <Capacity plan={plan} />
-              <p>Extra {gigabytes(account.extraMB)} · {euros(storagePackPrice(account, plan))}/month</p>
-              <p>{plan.discountBps ? plan.discountBps / 100 + "% off" : "Standard"} hosted AI rates</p>
-              <p>{plan.runtimeBps ? plan.runtimeBps / 100 + "% off Vintage runtime" : "Standard Vintage rates"}</p>
-              <p>{plan.allLicenses ? "All licenses included" : "Paid licenses separate"}</p>
-            </article>)}
-          </div>
+          <PlanComparison book={book} annual={annual} onAnnual={setAnnual} />
           <Extras account={account} />
           <p>Renew packs manually each month. Moving a Pearl to Trash frees a slot.
             Files kept for recovery still use storage.</p>
           <p>{licensePlan(account)} covers all app and Pearl licenses, including third-party apps,
-            while subscribed. Metered usage still costs extra on every plan. Hosted AI is a preview.</p>
+            while subscribed. Usage is billed separately. Hosted AI is unavailable.</p>
+          <p>Over capacity after a downgrade? You have 14 days to adjust. After that, new Pearls pause. Existing data stays safe.</p>
           <a target="_blank" rel="noopener noreferrer" className="market-action"
               href={billing + "#services"}>Manage plan &amp; capacity ↗</a>
         </div>
@@ -145,6 +137,7 @@ export function MarketPrices({ apps, onSelect, icon: Icon, filtering }) {
     <AlphaTerms book={book} />
   </div>;
   const paid = new Set([...book.offers, ...(book.resources || [])].map(o => o.appId));
+  if (book.account && book.hosted) paid.add(lagoonId);
   const featured = apps.filter(a => paid.has(a.appId));
   return <section className="market-prices" aria-label="Prices and plans">
     <div className="price-heading">
@@ -154,10 +147,11 @@ export function MarketPrices({ apps, onSelect, icon: Icon, filtering }) {
     </div>
     {book.account && <>
       <div className="plan-grid">
-        {book.account.plans.map(plan => <div key={plan.id}>
-          <div className="plan-name">{plan.name}</div>
+        {book.account.plans.map(plan => <div key={plan.id} data-plan={plan.id}>
+          <div className="plan-name"><PlanIcon id={plan.id} />{plan.name}</div>
           <p><strong>{euros(plan.month)}</strong>/month</p>
           <Capacity plan={plan} />
+          <small>{customHandle(plan) ? "Custom @handle" : "Generated @handle"}</small>
         </div>)}
       </div>
       <Extras account={book.account} />
@@ -166,7 +160,7 @@ export function MarketPrices({ apps, onSelect, icon: Icon, filtering }) {
       <div className="license-heading">
         {book.account && <h3>App licenses &amp; usage</h3>}
         <p>Install for free.{book.account && <> Each Pearl is a workspace that uses one slot.
-          {" "}{licensePlan(book.account)} includes all licenses while subscribed. Metered usage costs extra.</>}</p>
+          {" "}{licensePlan(book.account)} includes all licenses while subscribed. Storage above your allowance, AI inference and compute are separate from licenses.</>}</p>
       </div>
       <div className="priced-apps">
         {featured.map(app => <button key={app.appId} type="button" onClick={() => onSelect(app.appId)}>
@@ -201,7 +195,7 @@ function VintagePrice({ app, resources, book }) {
     <div className="price-table" aria-live="polite">
       {runtime.map(r => <div key={r.workload} className="rate">
         <div><strong>{workloadName(r)}</strong><small>{r.included} minutes included each month</small></div>
-        <div><small>Per active minute</small><strong>{runtimePrice(r.amount, 1, plan?.runtimeBps)} MLSNA</strong></div>
+        <div><small>Per started minute</small><strong>{runtimePrice(r.amount, 1, plan?.runtimeBps)} MLSNA</strong></div>
         <div><small>Rate per paid hour</small><strong>{runtimePrice(r.amount, 60, plan?.runtimeBps)} MLSNA</strong></div>
       </div>)}
       {saved && <div className="rate">
@@ -215,7 +209,7 @@ function VintagePrice({ app, resources, book }) {
         {plan && <p><strong>Saved data counts once toward account storage.</strong>
           {" "}The total at each rate rounds up to the next 0.001 MLSNA.</p>}
         <p>Minimal, Wine and Development use the Desktop rate. Shared viewers count once. Startup is free.
-          {" "}Spending starts when you set a limit for a Pearl. Alpha covers usage above the limit.
+          {" "}Approve this Pearl to use included time. Choose included time only or set a limit for extra minutes. Alpha covers usage above the limit.
           {saved && " Only the current save counts, even when closed."}</p>
         <AlphaTerms book={book} />
       </div>
@@ -245,6 +239,27 @@ export function Price({ app, detail = false, summary = false }) {
   if (!book) return detail ? <PriceState /> : null;
   const rows = book.offers.filter(o => o.appId === app.appId);
   const resources = book.resources?.filter(r => r.appId === app.appId);
+  if (!rows.length && app.appId === "gcm92hhzx20xgtfakp0kpdywmav49m2p9wnq75rv35fez680j9k0") {
+    return detail ? <section className="app-pricing"><h2>Pricing undecided</h2>
+      <p>No InstaDAO license charge on Alpha. Account limits still apply.</p></section> :
+      <span className="price-line">Pricing undecided</span>;
+  }
+  if (app.appId === lagoonId && book.hosted && book.account) {
+    return detail ? <section className="app-pricing" aria-label="Pricing">
+      <h2>Free license · Hosted AI billed by usage</h2>
+      <p>Every AiLagoon Pearl uses one account slot. Approve access in the Shell to use shared monthly credits.
+        Choose included credits only or set a limit for extra spending.</p>
+      <p>Local models and personal keys use no account credits. Your provider may charge for use.</p>
+      <HostedPreview hosted={book.hosted} />
+      <div className="price-foot">
+        <p>Hosted AI is unavailable on Alpha.</p>
+        <a target="_blank" rel="noopener noreferrer" className="market-action"
+            href={offerLink(app)}>AI credits &amp; limits ↗</a>
+      </div>
+      <AccountSummary book={book} />
+    </section> : <span className="price-line has-plans" data-price-for={summary ? undefined : app.appId}>
+      <span>Free license</span><span>Hosted AI · Preview only</span></span>;
+  }
   if (!detail) {
     const preview = previewPrice(rows);
     const saved = resources?.find(r => r.unit === "byte-day");
@@ -316,6 +331,10 @@ export function InstallPrice({ app }) {
     <Price app={app} summary />
     {book.account && <p>Each active Pearl you own uses one account slot. Pay-as-you-go includes
       {" "}{book.account.plans[0].pearls} slots and {gigabytes(book.account.plans[0].storageMB)}.</p>}
+    {book.hosted && app.appId === lagoonId &&
+      <p>Hosted AI is unavailable. Local models and your own provider keys are separate from the Pearl license. Your provider may charge for use.</p>}
     <p>Alpha uses test funds only. Installing this app does not authorize spending.</p>
   </div>;
 }
+
+const lagoonId = "v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh";

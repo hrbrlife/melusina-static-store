@@ -4,37 +4,54 @@
   "freeAllowance": "0",
   "apps": [
     {
-      "appId": "q4332kctv72tw70z8cgfk0adxve57p12fe34vfyhcftactv6w360",
-      "name": "Bureau Paint",
-      "scope": "app",
-      "free": 3,
-      "trial": 14,
-      "prices": {
-        "once": "25",
-        "year": "10"
-      }
-    },
-    {
-      "appId": "sexh707e9gpems03ae8c71wn02ummdahaxh40tsnd1snapfp8420",
-      "name": "Bureau Diagram",
+      "appId": "47der88w353m8ne2j009yj7yzh9dhhmgqfy8an66qt0za1cj0ax0",
+      "name": "DueProcess Compliance Console",
       "scope": "pearl",
       "free": 3,
-      "trial": 14,
+      "trial": 0,
       "prices": {
-        "once": "8",
-        "year": "3"
+        "year": "2"
       }
     },
     {
-      "appId": "v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh",
-      "name": "AiLagoon",
+      "appId": "wfy0c4706yw6rp70t4a4pse8c2spm0d4hdasya6vkc4fdhhyw86h",
+      "name": "MerMail",
       "scope": "pearl",
       "free": 2,
       "trial": 0,
       "prices": {
-        "once": "2"
-      },
-      "euroCents": 200
+        "year": "1"
+      }
+    },
+    {
+      "appId": "ar4the0nec9myt6k4h5qw7x4fgwnyg8r8nf42t84jygst97c7e3h",
+      "name": "Teleport",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "2"
+      }
+    },
+    {
+      "appId": "vau6r6xst3mg96npt6zf0wkc1hzycrtzprd2su7z38myaudam3kh",
+      "name": "Jinn",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "1"
+      }
+    },
+    {
+      "appId": "pe3k6wapfczy7797n8xxu3qsn40sd1k4mvfmqv8kz2200dqavv50",
+      "name": "MiniGit",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "1"
+      }
     }
   ],
   "resources": [
@@ -86,40 +103,56 @@
         "storageMB": 2500,
         "discountBps": 0,
         "runtimeBps": 0,
-        "allLicenses": false
+        "allLicenses": false,
+        "aiCredits": 100
+      },
+      {
+        "id": "starter",
+        "name": "Starter",
+        "month": 6000,
+        "year": 50400,
+        "pearls": 150,
+        "storageMB": 30000,
+        "discountBps": 1000,
+        "runtimeBps": 0,
+        "allLicenses": false,
+        "aiCredits": 500
+      },
+      {
+        "id": "indie",
+        "name": "Indie",
+        "month": 29000,
+        "year": 243600,
+        "pearls": 500,
+        "storageMB": 100000,
+        "discountBps": 2500,
+        "runtimeBps": 500,
+        "allLicenses": false,
+        "aiCredits": 2000
       },
       {
         "id": "pro",
         "name": "Pro",
-        "month": 10000,
-        "year": 84000,
-        "pearls": 150,
-        "storageMB": 7500,
-        "discountBps": 1500,
-        "runtimeBps": 300,
-        "allLicenses": false
-      },
-      {
-        "id": "executive",
-        "name": "Executive",
-        "month": 40000,
-        "year": 336000,
-        "pearls": 500,
-        "storageMB": 25000,
-        "discountBps": 3000,
-        "runtimeBps": 500,
-        "allLicenses": false
+        "month": 99000,
+        "year": 831600,
+        "pearls": null,
+        "storageMB": 250000,
+        "discountBps": 4000,
+        "runtimeBps": 1000,
+        "allLicenses": false,
+        "aiCredits": 5000
       },
       {
         "id": "ultra",
         "name": "Ultra",
-        "month": 99000,
-        "year": 831600,
+        "month": 799000,
+        "year": 6711600,
         "pearls": null,
-        "storageMB": 100000,
+        "storageMB": 1000000,
         "discountBps": 4000,
-        "runtimeBps": 800,
-        "allLicenses": true
+        "runtimeBps": 1500,
+        "allLicenses": true,
+        "aiCredits": 5000
       }
     ],
     "extraPearls": 50,

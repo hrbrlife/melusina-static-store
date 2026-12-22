@@ -15,7 +15,7 @@ export function gigabytes(mb) {
 
 // A storage pack is billed as a single purchase, rounded up to milli-MLSNA.
 export function storagePackPrice(account, plan) {
-  return Math.ceil(account.storagePrice * (10000 - plan.discountBps) / 10000);
+  return Math.ceil(account.storagePrice * (10000 - plan.runtimeBps) / 10000);
 }
 
 // Display the underlying rate. Only the Shell rounds cumulative paid time
@@ -68,9 +68,9 @@ export async function validateBook(book) {
   }
   if (data.hosted) {
     const ai = data.offers.filter(o => o?.appId === "v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh");
-    if (ai.length !== 1 || ai[0].name !== "AiLagoon" || ai[0].scope !== "pearl" ||
-        data.freeAllowance !== 0 || ai[0].amount !== 2000 ||
-        ai[0].euroCents !== 200 || ai[0].term !== "once" || ai[0].free !== 2 || ai[0].trial !== 0 ||
+    if (data.freeAllowance !== 0 || (data.account ? ai.length !== 0 : (ai.length !== 1 || ai[0].name !== "AiLagoon" || ai[0].scope !== "pearl" ||
+        ai[0].amount !== 2000 ||
+        ai[0].euroCents !== 200 || ai[0].term !== "once" || ai[0].free !== 2 || ai[0].trial !== 0)) ||
         data.hosted.currency !== "EUR" || data.hosted.per !== 1000000 ||
         !Array.isArray(data.hosted.models) || !data.hosted.models.length || data.hosted.models.length > 50 ||
         new Set(data.hosted.models.map(m => m?.id)).size !== data.hosted.models.length ||

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>KeesBbuch Suite</title>
+  <defs>
+    <linearGradient id="sky" x2=".4" y2="1">
+      <stop stop-color="#ffe2a8"/><stop offset="1" stop-color="#ef9068"/>
+    </linearGradient>
+    <linearGradient id="cloth" x2=".65" y2="1">
+      <stop stop-color="#70e0cf"/><stop offset="1" stop-color="#2692a6"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="122" height="122" rx="31" fill="url(#sky)"/>
+  <g stroke="#182f55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 30q0-12 12-12h61v88H34q-12 0-12-11z" fill="#28718e"/>
+    <path d="M22 92q0-10 12-10h60v24H34q-12 0-12-10z" fill="#fff9e9"/>
+    <path d="M35 94h48" stroke="#98b9c9" stroke-width="3"/>
+    <path d="M22 92V30q0-12 12-12h65v65H34q-12 0-12 9z" fill="url(#cloth)"/>
+    <path d="M37 19v63"/>
+    <path d="M50 32h36v34H50z" fill="#fff"/>
+    <path d="M50 44h36M72 44v22M50 55h36" stroke-width="3"/>
+    <circle cx="92" cy="89" r="25" fill="#ffcc57"/>
+    <path d="M77 88a15 15 0 0 1 17-14" stroke="#fff1ae" stroke-width="4"/>
+    <path d="m81 90 8 8 14-17" stroke-width="6" fill="none"/>
+  </g>
+</svg>

@@ -113,6 +113,21 @@ export async function validateBook(book) {
     ["lagoon", "app", "pearl"].includes(row.scope) && ["once", "year", "month"].includes(row.term));
 }
 
+// Group only complete suites that have a single identical annual rate in the active book.
+export function suiteRate(book, members) {
+  if (!book?.account || !members?.length) return null;
+  let rate;
+  for (const { appId } of members) {
+    const rows = book.offers.filter(o => o.appId === appId);
+    if (rows.length !== 1) return null;
+    const row = rows[0];
+    if (row.scope !== "pearl" || row.term !== "year" || row.trial || row.free < 1 ||
+        (rate && (row.amount !== rate.amount || row.free !== rate.free))) return null;
+    rate = row;
+  }
+  return { free: rate.free, amount: rate.amount };
+}
+
 export function previewPrice(rows) {
   if (!rows.length) return { title: "Free app license" };
   const { scope, free, trial } = rows[0];

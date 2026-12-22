@@ -22,10 +22,7 @@ export function projectNavigation(canonical, updated, src, dest, flag) {
   };
   copy("function AppCard(", "function ScreenshotGallery(");
   copy("function DetailPage(", "  if (!app) return null;");
-  copy("  const renderBtnStyle = ", "  /* ---- OVERVIEW TAB");
-  copy("          <button ref={backButton}", "          <span style={{",
-    updated.includes("ref={backButton}") ? "          <button ref={backButton}" :
-      "          <button onClick={onClose} {...renderBtnStyle");
+  copy("          <button ref={backButton}", "        </div>\n      </header>");
   const navigation = "  // Read deep links only after";
   copy(navigation, "  const onInstall = useCallback",
     updated.includes(navigation) ? navigation : "  /* ─── ?app=<appId>");

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { compile } from "../scripts/publish-prices.mjs";
 import {
-  euros, gigabytes, runtimePrice, storagePackPrice, priceSummary, priceText, validateBook, previewPrice,
+  euros, gigabytes, suiteRate, runtimePrice, storagePackPrice, priceSummary, priceText, validateBook, previewPrice,
 } from "./price-summary.mjs";
 import { chooseTheme } from "./market-theme.mjs";
 
@@ -12,15 +12,29 @@ const source = JSON.parse(readFileSync(new URL("../pricing/alpha.json", import.m
 const catalog = { apps: [...source.apps, source.resources[0]].map(({ appId, name }) => ({ appId, name })) };
 test("stable published units, scope and revision", () => {
   const result = compile(source, catalog);
-  assert.equal(result.offers.length, 5);
+  assert.equal(result.offers.length, 18);
   assert.equal(result.freeAllowance, 0);
   assert.equal(result.feeBps, 1000);
   assert.equal(result.offers[0].amount, 2000);
-  assert.equal(new Set(result.offers.map(o => o.sku)).size, 5);
+  assert.equal(new Set(result.offers.map(o => o.sku)).size, 18);
   assert.equal(result.offers.filter(o => o.scope === "lagoon").length, 0);
   assert.deepEqual(result, compile(source, catalog));
   assert.notEqual(result.revision, compile({ ...source, feeBps: 0 }, catalog).revision);
 });
+test("all three business suites have an independent annual price for every member", () => {
+  const book = compile(source, catalog);
+  const apps = book.offers.slice(5);
+  assert.deepEqual(suiteRate(book, apps), { free: 2, amount: 5000 });
+  for (const patch of [{ amount: 6000 }, { trial: 14 }, { scope: "app" }, { term: "once" }, { free: 3 }]) {
+    const changed = structuredClone(book);
+    Object.assign(changed.offers[5], patch);
+    assert.equal(suiteRate(changed, apps), null);
+  }
+  assert.equal(suiteRate(book, [...apps, { appId: "unknown" }]), null);
+  assert.equal(suiteRate(null, apps), null);
+  assert.equal(suiteRate(book, []), null);
+});
+
 test("reject malformed prices, wrong release, duplicate app and extra decimals", () => {
   assert.throws(() => compile(source, { apps: [] }));
   for (const price of ["-1", "12.0001", "1e9", "2,50", 0.1, "0"]) {
@@ -38,6 +52,19 @@ test("the Store distinguishes extra Pearls from whole-app prices and includes th
   assert.deepEqual(actual.map(o => [o.name, o.free, o.amount, o.term, o.scope, o.trial]), [
     ["DueProcess Compliance Console", 3, 2000], ["MerMail", 2, 1000], ["Teleport", 2, 2000],
     ["Jinn", 2, 1000], ["MiniGit", 2, 1000],
+    ["MiPropti Building", 2, 5000],
+    ["MiPropti Operator Desk", 2, 5000],
+    ["MiPropti Owner Mandate", 2, 5000],
+    ["HrBock Register", 2, 5000],
+    ["HrBock Deploy", 2, 5000],
+    ["HrBock Payroll", 2, 5000],
+    ["HrBock Safety", 2, 5000],
+    ["HrBock Academy", 2, 5000],
+    ["KeesBbuch Book", 2, 5000],
+    ["KeesBbuch Group", 2, 5000],
+    ["KeesBbuch Portal", 2, 5000],
+    ["KeesBbuch Drop", 2, 5000],
+    ["KeesBbuch Practice", 2, 5000],
   ].map(a => [...a, "year", "pearl", 0]));
   assert.equal(read("pearl").plans[0].card, "2.20 MLSNA/year");
   assert.equal(previewPrice(book.offers.filter(o => o.name === "Jinn")).terms, "1 MLSNA/year");

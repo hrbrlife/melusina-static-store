@@ -16,7 +16,7 @@ const selected = choices[0] || "--bureau";
 const definition = SUITES.find(entry => selected === "--" + entry.id);
 if (!stage || !ui || choices.length > 1 || !definition) {
   throw new Error("Usage: node scripts/project-bureau-suite.mjs STAGE DEVELOPMENT_UI " +
-    "[--bureau|--robofolio|--mipropti|--hrbock] [--write]");
+    "[--bureau|--robofolio|--mipropti|--hrbock|--keesbuch] [--write]");
 }
 const configPath = join(stage, "config.json");
 const catalogPath = join(stage, "apps/index.json");

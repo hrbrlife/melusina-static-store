@@ -42,6 +42,21 @@ const suiteImport = canonical.match(/^import .* from "\.\/bureau-suite\.mjs";$/m
 assert.ok(suiteImport);
 updated = updated.replace(/^import .* from "\.\/bureau-suite\.mjs";$/m, suiteImport);
 
+// The shared suite header and license summary need matching price components.
+const priceImport = /^import .* from "\.\/price\.jsx";$/m;
+assert.ok(priceImport.test(updated) && priceImport.test(canonical));
+updated = updated.replace(priceImport, canonical.match(priceImport)[0]);
+for (const name of ["price.jsx", "price-summary.mjs", "market.css"]) {
+  const shared = read(resolve(src, name));
+  const targetFile = resolve(dest, name);
+  if (flag === "--write") writeFileSync(targetFile, shared);
+  assert.equal(read(targetFile), shared, name);
+}
+updated = updated.replace("return { ...projected, categories: displayCategories(projected.categories) };",
+  "return { ...projected, name: displayAppName(projected.dev ? null : projected.appId, projected.name),\n" +
+  "        categories: displayCategories(projected.categories) };");
+assert.ok(updated.includes("name: displayAppName("));
+
 function projectBlock(begin, end, initial = begin) {
   const a = canonical.indexOf(begin), b = canonical.indexOf(end, a);
   const c = updated.indexOf(updated.includes(begin) ? begin : initial);
@@ -53,12 +68,12 @@ projectBlock("const runtimeContractInfo = (app) => {", "\n};");
 projectBlock(".suite-shortcuts{display:grid;", ".bureau-suite header img{", ".bureau-suite{grid-column:");
 projectBlock("function AppSuite(", "function AppCard(");
 projectBlock("  const families = useMemo(", "  const selectedApp =", "  const categories = useMemo(");
-projectBlock("      {/* categories */}", "      {/* grid */}");
+projectBlock('      <div className="market-wrap market-catalog">', "      {/* grid */}");
 projectBlock('          <section className="catalog-empty"', '      </main>',
   '          <div style={{ textAlign: "center", padding: "80px 20px", color: T.textDim }}>\n            <div style={{\n              fontSize: 56, marginBottom: 16, opacity: .3,');
 projectBlock("          <span id=\"catalog-summary\"", '        {catalogState === "loading" ? (',
   '          <span style={{\n            fontSize: 11, color: T.textDim,\n            fontFamily: "\'JetBrains Mono\', monospace",\n            letterSpacing: ".06em",');
-projectBlock('            <input type="search" aria-label="Search apps"', '              style={{');
+projectBlock('            <input type="search" aria-label="Search apps"', '          </label>');
 updated = updated.replace('{DEVELOPMENT_EDITION && (\n          <section className="appstall-entry"',
     '{DEVELOPMENT_EDITION && category === "All" && !query.trim() && (\n          <section className="appstall-entry"');
 updated = projectNavigation(canonical, updated, src, dest, flag);

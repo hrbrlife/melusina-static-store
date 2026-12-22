@@ -28,11 +28,39 @@ export const HRBOCK = Object.freeze({
   academy: "6jgjw71rjqffp9r6w3hph0w2t8js3yfzpt9tkrcm2kfajmzqst4h",
 });
 
+export const KEESBUCH = Object.freeze({
+  book: "y5s7mur3m4uhk854zw72rrd67mdm6v3gexh9z154hqm54gtp2fdh",
+  group: "zw11cmrky3yg3gp8hxkauv51dzc6vhxncqhrqq0ew55fp8cnfhq0",
+  portal: "17cvetufv21u043dkpu5q493rnf5854vw6f6ny9yt2sftpex43j0",
+  drop: "sq892kn6dxe1p64t8cvw9pahgdkhayv02psk0qqj5dux8165mjq0",
+  practice: "jv7fz1h3ut1fdzw2w8km9nev9xdyvwwsunp9kt5zg6421e1v378h",
+});
+
+// Keep signed package titles unchanged. Public labels also appear on receipts.
+const labels = new Map([
+  [MIPROPTI.building, "MiPropti Building"],
+  [MIPROPTI.desk, "MiPropti Operator Desk"],
+  [MIPROPTI.mandate, "MiPropti Owner Mandate"],
+  [HRBOCK.register, "HrBock Register"],
+  [HRBOCK.deploy, "HrBock Deploy"],
+  [HRBOCK.payroll, "HrBock Payroll"],
+  [HRBOCK.safety, "HrBock Safety"],
+  [HRBOCK.academy, "HrBock Academy"],
+  [KEESBUCH.book, "KeesBbuch Book"],
+  [KEESBUCH.group, "KeesBbuch Group"],
+  [KEESBUCH.portal, "KeesBbuch Portal"],
+  [KEESBUCH.drop, "KeesBbuch Drop"],
+  [KEESBUCH.practice, "KeesBbuch Practice"],
+]);
+
+export const displayAppName = (appId, fallback) => labels.get(appId) ?? fallback;
+
 export const SUITES = Object.freeze([
   { id: "bureau", name: "Bureau Suite", icon: "/bureau-suite.svg", apps: BUREAU },
   { id: "robofolio", name: "Robofolio", icon: "/robofolio.svg", apps: ROBOFOLIO },
   { id: "mipropti", name: "MiPropti Suite", icon: "/mipropti.svg", apps: MIPROPTI },
-  { id: "hrbock", name: "HRbock Suite", icon: "/hrbock.svg", apps: HRBOCK },
+  { id: "hrbock", name: "HrBock Suite", icon: "/hrbock.svg", apps: HRBOCK },
+  { id: "keesbuch", name: "KeesBbuch Suite", icon: "/keesbuch.svg", apps: KEESBUCH },
 ].map(Object.freeze));
 
 export const ROBOVOUS = ROBOFOLIO.robovous;
@@ -57,6 +85,11 @@ export const APP_PURPOSE = Object.freeze({
   [HRBOCK.payroll]: "Pay runs, approvals and payslips",
   [HRBOCK.safety]: "Site risks and incidents",
   [HRBOCK.academy]: "Courses and qualifications",
+  [KEESBUCH.book]: "Keep the accounts for one business",
+  [KEESBUCH.group]: "Consolidate accounts across businesses",
+  [KEESBUCH.portal]: "Publish approved accounts",
+  [KEESBUCH.drop]: "Send receipts to your bookkeeper",
+  [KEESBUCH.practice]: "Manage client books and deadlines",
 });
 
 const keywords = new Map([
@@ -74,14 +107,14 @@ export function matchesAppTerms(terms, appId, groups, matchesField) {
   if (!terms.length) return true;
   const family = SUITES.find(s => groups[s.id]?.includes(appId));
   const purpose = family ? APP_PURPOSE[appId] : "";
-  const termsText = [family?.name, family?.id === "bureau" ? "office" : "",
+  const termsText = [family?.name, family?.id, family?.id === "bureau" ? "office" : "",
     purpose, purpose && keywords.get(appId)].filter(Boolean).join(" ").toLowerCase();
   return terms.every(term => termsText.includes(term) || matchesField(term));
 }
 
 export function matchesSuite(needle, appId, groups) {
   return SUITES.some(({ id, name }) =>
-    groups[id]?.includes(appId) && name.toLowerCase().includes(needle));
+    groups[id]?.includes(appId) && (name.toLowerCase().includes(needle) || (id + " suite").includes(needle)));
 }
 
 export function suiteMembership(suites, apps) {
@@ -102,7 +135,9 @@ export const robofolioMembers = (suites, apps) =>
 function validatedMembers(suites, apps, id, name, allowed) {
   if (!Array.isArray(suites) || !Array.isArray(apps)) return [];
   const matches = suites.filter(suite => suite?.id === id);
-  if (matches.length !== 1 || matches[0].name !== name) return [];
+  if (matches.length !== 1) return [];
+  // The earlier Alpha catalog used HRbock. Accept that exact spelling during rollout.
+  if (matches[0].name !== name && !(id === "hrbock" && matches[0].name === "HRbock Suite")) return [];
   const members = matches[0].members;
   if (!Array.isArray(members) || members.length !== Object.keys(allowed).length) return [];
   const ids = [];

@@ -10,11 +10,11 @@ Run these commands from the Store checkout. The projection checks package IDs, h
 
 ```sh
 set -eu
-for product in bureau robofolio mipropti hrbock
+for product in bureau robofolio mipropti hrbock keesbuch
 do
   node scripts/project-bureau-suite.mjs "$STAGE" "$DEVELOPMENT_UI" --"$product" --write
 done
-for product in bureau robofolio mipropti hrbock
+for product in bureau robofolio mipropti hrbock keesbuch
 do
   node scripts/project-bureau-suite.mjs "$STAGE" "$DEVELOPMENT_UI" --"$product"
 done
@@ -24,7 +24,13 @@ node scripts/project-suite-install.mjs "$DEVELOPMENT_UI"
 BAZAAR_UI_TEST_DIR="$DEVELOPMENT_UI/dist" node --test src/*.test.mjs
 ```
 
-Publish the matching public index, Shell configuration, native artwork and frontend together. Each of the four suites supplies a header and individual app icons. A single-app release should preserve the full suite membership.
+Publish the matching public index, Shell configuration, native artwork and frontend together. Each of the five suites supplies a header and individual app icons. A single-app release should preserve the full suite membership.
+
+## License check
+
+Build the price book with `node scripts/publish-prices.mjs pricing/alpha.json "$STAGE/apps/index.json" "$DEVELOPMENT_UI/public/assets/alpha-mlsna.json"` before Vite. Verify the same revision in the Shell and both storefronts. Keep signed package titles in the release catalog. Use the app ID to select the public name.
+
+MiPropti, KeesBbuch and HrBock each include two free Pearls per app. Verify that a third Pearl requires a separate €5 yearly license unless covered by Ultra. A fourth Pearl needs its own license. Alpha uses test funds.
 
 ## Installation behavior
 
@@ -34,4 +40,4 @@ A signed-in user can install one app independently. On a partial failure the use
 
 ## Verify the first launch
 
-Start with a blank account. Confirm that Bureau Suite offers four apps, Robofolio five, MiPropti three and HRbock five. Check that selecting a single app shows its own details. Open New Pearl and verify that the launch choices match the signed members, one per app. Confirm that Robofolio contains Contacts, Cal, Secrets, RoboVous and Concept. Open RoboVous to create a booking calendar and Concept to create a notebook.
+Start with a blank account. Confirm that Bureau Suite offers four apps, Robofolio five, MiPropti three, KeesBbuch five and HrBock five. Check that selecting a single app shows its own details. Open New Pearl and verify that the launch choices match the signed members, one per app. Confirm that Robofolio contains Contacts, Cal, Secrets, RoboVous and Concept. Open RoboVous to create a booking calendar and Concept to create a notebook.

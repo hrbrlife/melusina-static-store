@@ -1,7 +1,7 @@
 import PlanComparison, { PlanIcon, customHandle } from "./PlanComparison.jsx";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
-  euros, gigabytes, runtimePrice, previewPrice, priceSummary, validateBook,
+  euros, gigabytes, runtimePrice, suiteRate, previewPrice, priceSummary, validateBook,
 } from "./price-summary.mjs";
 import { ALPHA_SHELL } from "./alpha-install.js";
 
@@ -128,7 +128,17 @@ function AccountSummary({ book, plan = book.account.plans[0] }) {
   </div>;
 }
 
-export function MarketPrices({ apps, onSelect, icon: Icon, filtering }) {
+function RateText({ rate }) {
+  return <>{rate.free} free Pearls per app. Each additional Pearl costs {euros(rate.amount)} per year.</>;
+}
+
+export function SuiteTerms({ members }) {
+  const { book } = useContext(Prices);
+  const rate = suiteRate(book, members);
+  return rate ? <p className="suite-rate"><RateText rate={rate} /></p> : null;
+}
+
+export function MarketPrices({ apps, onSelect, icon: Icon, filtering, families, suiteIds }) {
   const { book } = useContext(Prices);
   if (!alphaStore) return null;
   if (!book) return <PriceState />;
@@ -138,6 +148,15 @@ export function MarketPrices({ apps, onSelect, icon: Icon, filtering }) {
   </div>;
   const paid = new Set([...book.offers, ...(book.resources || [])].map(o => o.appId));
   if (book.account && book.hosted) paid.add(lagoonId);
+  const grouped = (families || []).flatMap(family => {
+    const ids = suiteIds[family.id];
+    const members = ids.map(id => apps.find(app => app.appId === id));
+    if (members.some(m => !m)) return [];
+    const rate = suiteRate(book, members);
+    if (!rate) return [];
+    ids.forEach(id => paid.delete(id));
+    return [{ name: family.name, rate }];
+  });
   const featured = apps.filter(a => paid.has(a.appId));
   return <section className="market-prices" aria-label="Prices and plans">
     <div className="price-heading">
@@ -156,12 +175,15 @@ export function MarketPrices({ apps, onSelect, icon: Icon, filtering }) {
       </div>
       <Extras account={book.account} />
     </>}
-    {featured.length > 0 && <>
+    {(featured.length > 0 || grouped.length > 0) && <>
       <div className="license-heading">
         {book.account && <h3>App licenses &amp; usage</h3>}
         <p>Install for free.{book.account && <> Each Pearl is a workspace that uses one slot.
           {" "}{licensePlan(book.account)} includes all licenses while subscribed. Storage above your allowance, AI inference and compute are separate from licenses.</>}</p>
       </div>
+      {grouped.length > 0 && <ul className="suite-rates">
+        {grouped.map(({ name, rate }) => <li key={name}><strong>{name}</strong> · <RateText rate={rate} /></li>)}
+      </ul>}
       <div className="priced-apps">
         {featured.map(app => <button key={app.appId} type="button" onClick={() => onSelect(app.appId)}>
           <Icon app={app} size={42} />
@@ -260,6 +282,7 @@ export function Price({ app, detail = false, summary = false }) {
     </section> : <span className="price-line has-plans" data-price-for={summary ? undefined : app.appId}>
       <span>Free license</span><span>Hosted AI · Preview only</span></span>;
   }
+  const annual = suiteRate(book, [app]);
   if (!detail) {
     const preview = previewPrice(rows);
     const saved = resources?.find(r => r.unit === "byte-day");
@@ -273,7 +296,7 @@ export function Price({ app, detail = false, summary = false }) {
         {book.account && <span>Saves use account storage</span>}
       </> : <>
         {preview.title && <span>{preview.title}</span>}
-        {preview.terms && <span>{preview.scope && <b>{preview.scope} · </b>}{preview.terms}</span>}
+        {preview.terms && <span>{preview.scope && <b>{preview.scope} · </b>}{annual ? euros(annual.amount) + "/year" : preview.terms}</span>}
       </>}
     </span>;
   }
@@ -290,7 +313,7 @@ export function Price({ app, detail = false, summary = false }) {
   const ai = rows[0].euroCents;
   return <section aria-label="Pricing" className="app-pricing">
     <div className="price-heading">
-      <h2>{title}</h2><span>{lagoon ? "Free includes " + units(book.freeAllowance) +
+      <h2>{title}{annual && " · " + euros(annual.amount) + "/year"}</h2><span>{lagoon ? "Free includes " + units(book.freeAllowance) +
         " MLSNA of inference each month" : terms + (ai ? " · " + euros(ai, 100) + " once per additional Pearl" : "")}</span>
     </div>
     <div className="price-table">

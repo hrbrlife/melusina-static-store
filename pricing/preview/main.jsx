@@ -121,7 +121,7 @@ function Pricing() {
             <label>Plan<select value={id} onChange={e=>setId(e.target.value)}>{plans.map(p=><option key={p.id} value={p.id}>{planLabel(p)}</option>)}</select></label>
             <label>Plan payment<select value={annual?"year":"month"} onChange={e=>setAnnual(e.target.value==="year")}><option value="month">Monthly</option><option value="year">Annual</option></select></label>
             {[0,1,2].map(i=><label key={i}>{labels[i]}<input type="number" step={[1,3,7].includes(i)?0.01:1} min="0" max="100000" value={usage[i] ?? (i===6?1:0)} onFocus={e=>e.target.select()} onChange={e=>set(i,Number(e.target.value))}/></label>)}
-            <details className="full counts"><summary>DueProcess, MerMail, Teleport, Jinn &amp; MiniGit · Enter counts</summary>
+            <details className="full counts"><summary>Enter Pearl counts for {yearly.length} apps with annual licenses</summary>
               <small>These counts are part of your {chosen.totalCount} active Pearls. Your total rises automatically when needed. New annual licenses are due in full.</small>
               {yearly.map((o,i)=><label key={o.sku}>{short(o.name)} · {o.free} free
                 <input type="number" step="1" min="0" max="100000" value={usage[8+i] || 0}

@@ -4,6 +4,10 @@ Open [Bazaar](https://bazaar.alpha.pbay.lu/), search for a suite and choose **In
 
 A suite groups applications for discovery and installation. Each app has its own signed package, icon and release approval. A Pearl holds the data and access grants for one workspace. Installing an app grants no access to another person’s data.
 
+## Annual app licenses
+
+In MiPropti, KeesBbuch and HrBock, your first two Pearls in each app are free. Each additional Pearl in that app costs €5 per year. For example, three Building Pearls and two Operator Desk Pearls cost €5 per year in app licenses. You renew manually. Ultra includes these licenses while subscribed. Account capacity is separate. Alpha uses test funds.
+
 ## MiPropti Suite
 
 | Choose | Create one Pearl per | What belongs there |
@@ -16,7 +20,17 @@ An association starts with Building. A company coordinating work for several ass
 
 Choose property management, rental management or both within Owner Mandate. Each grant specifies the activity, units, effective dates and clause. Permission to arrange lettings can expire while upkeep remains authorized.
 
-## HRbock Suite
+## KeesBbuch Suite
+
+| Choose | Work in this Pearl |
+| --- | --- |
+| Book | Keep the accounts for one business |
+| Group | Consolidate accounts across businesses |
+| Portal | Publish approved accounts |
+| Drop | Collect receipts for a bookkeeper |
+| Practice | Manage client books and deadlines |
+
+## HrBock Suite
 
 Create a Pearl for each function the employer needs. A dispatch provider can install Deploy alone.
 

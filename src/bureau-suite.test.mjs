@@ -64,7 +64,7 @@ test("search uses the public suite name and selected members", () => {
   assert.equal(matchesSuite("robofolio", ROBOFOLIO.secrets, { bureau: ids }), false);
 });
 
-import { SUITES, MIPROPTI, HRBOCK, ROBOVOUS, suiteMembership } from "./bureau-suite.mjs";
+import { SUITES, MIPROPTI, HRBOCK, KEESBUCH, displayAppName, ROBOVOUS, suiteMembership } from "./bureau-suite.mjs";
 
 const catalog = SUITES.map(({ id, name, apps: allowed }) => ({
   id, name,
@@ -73,17 +73,17 @@ const catalog = SUITES.map(({ id, name, apps: allowed }) => ({
 const installed = catalog.flatMap(s => s.members.map(({ appId }) => ({ appId })));
 const sets = suiteMembership(catalog, installed);
 
-test("four suites retain all seventeen launchers and group both RoboVous and Concept", () => {
+test("five suites retain all twenty-two launchers and group both RoboVous and Concept", () => {
   const view = groupSuites(installed, sets);
   assert.deepEqual(view.map(r => r.appTitle),
-    ["Bureau Suite", "Robofolio", "MiPropti Suite", "HRbock Suite"]);
-  assert.deepEqual(view.map(r => r.members.length), [4, 5, 3, 5]);
+    ["Bureau Suite", "Robofolio", "MiPropti Suite", "HrBock Suite", "KeesBbuch Suite"]);
+  assert.deepEqual(view.map(r => r.members.length), [4, 5, 3, 5, 5]);
   assert.deepEqual(view[1].members.map(m => m.appId), [
     ROBOFOLIO.contacts, ROBOFOLIO.cal, ROBOFOLIO.secrets, ROBOVOUS, ROBOFOLIO.concept,
   ]);
-  assert.equal(new Set(installed.map(r => r.appId)).size, 17);
+  assert.equal(new Set(installed.map(r => r.appId)).size, 22);
   assert.deepEqual(view.flatMap(r => r.members || r), installed);
-  for (const [family, members] of [["mipropti", MIPROPTI], ["hrbock", HRBOCK]]) {
+  for (const [family, members] of [["mipropti", MIPROPTI], ["hrbock", HRBOCK], ["keesbuch", KEESBUCH]]) {
     const keys = Object.values(members);
     for (const needle of [family, family + " suite"]) {
       assert.deepEqual(installed.filter(r => matchesSuite(needle, r.appId, sets)).map(r => r.appId), keys);
@@ -119,7 +119,7 @@ test("search combines suite, app and task words without changing membership", ()
   const search = (text, id, fields = "", allowed = groups) =>
     matchesAppTerms(searchTerms(text), id, allowed, term => fields.includes(term));
   const ids = SUITES.flatMap(s => Object.values(s.apps));
-  assert.equal(ids.length, 17);
+  assert.equal(ids.length, 22);
   assert(ids.every(id => APP_PURPOSE[id]));
   assert.deepEqual(ids.filter(id => search(" office ", id)), groups.bureau);
   assert(search("MiPropti   Operator Desk", groups.mipropti[1], "operator desk"));
@@ -144,4 +144,17 @@ test("booking and notes apps remain usable independently and share the Robofolio
     assert.equal(suiteMembership(catalog, partial).robofolio, undefined);
   }
   assert.deepEqual(groupSuites([notes, bookings], sets)[0].members, [bookings, notes]);
+});
+
+
+test("suite branding stays separate from package identity and preserves search", () => {
+  assert.equal(displayAppName(HRBOCK.deploy, "HRbock Deploy"), "HrBock Deploy");
+  assert.equal(displayAppName(MIPROPTI.desk, "Operator Desk"), "MiPropti Operator Desk");
+  assert.equal(displayAppName(KEESBUCH.drop, "Keesbuch Drop"), "KeesBbuch Drop");
+  assert.equal(displayAppName("unknown", "Operator Desk"), "Operator Desk");
+  for (const q of ["Keesbuch", "KeesBbuch", "KeesBbuch receipts"]) {
+    assert(matchesAppTerms(searchTerms(q), KEESBUCH.drop, sets, () => false));
+  }
+  const legacy = catalog.map(s => s.id === "hrbock" ? { ...s, name: "HRbock Suite" } : s);
+  assert.deepEqual(suiteMembership(legacy, installed).hrbock, sets.hrbock);
 });

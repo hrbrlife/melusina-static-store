@@ -1,6 +1,6 @@
 import { initTheme, setTheme } from "./market-theme.mjs";
 import "./market.css";
-import { Price, PriceBook, MarketPrices, BillingLink, InstallPrice, alphaStore } from "./price.jsx";
+import { Price, PriceBook, SuiteTerms, MarketPrices, BillingLink, InstallPrice, alphaStore } from "./price.jsx";
 import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";
 /*
  * static_store — the Melusina App Bazaar store SPA (Tier 3 public tool).
@@ -12,7 +12,7 @@ import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { readMarketPage, visitMarketApp, leaveMarketApp } from "./market-navigation.mjs";
-import { SUITES, APP_PURPOSE, suiteMembership, groupSuites, matchesAppTerms, searchTerms } from "./bureau-suite.mjs";
+import { SUITES, displayAppName, APP_PURPOSE, suiteMembership, groupSuites, matchesAppTerms, searchTerms } from "./bureau-suite.mjs";
 import { displayCategories } from "./display-categories.js";
 import { format, formatDistanceToNow } from "date-fns";
 
@@ -333,7 +333,7 @@ img{display:block;max-width:100%}
 .cat-scroll{scrollbar-width:none}
 .cat-scroll button{min-height:40px}
 .card-slideshow-icon img{max-height:88%;width:auto!important;aspect-ratio:1}
-.suite-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 0}
+.suite-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:12px 0 0}
 .suite-shortcuts button{display:flex;align-items:center;gap:12px;min-height:64px;text-align:left;background:${T.bgAlt};border:1px solid ${tint(T.cyan, 22)};padding:10px 14px;border-radius:10px;color:${T.text};cursor:pointer;font:600 15px/1.35 Inter,sans-serif}
 .suite-shortcuts img{width:42px;height:42px;flex:none;border-radius:10px}
 .suite-shortcuts small{display:block;color:${T.textSec};font-size:13px;font-weight:400;margin-top:3px}
@@ -590,6 +590,7 @@ function AppSuite({ suite, onSelect, onInstall }) {
         <img src={"/icons" + suiteIcon} alt="" width="56" height="56" />
         <div>
           <h2>{appTitle}</h2>
+          <SuiteTerms members={members} />
           <p>{selection
             ? "Install the suite or choose an app to get started."
             : "Select an app to see its details or install it separately."}</p>
@@ -1956,7 +1957,8 @@ function App() {
     let cancelled = false;
     const normalize = (arr, policies) => arr.map((a) => {
       const projected = applyGovernedInstallationPolicy(a, policies);
-      return { ...projected, categories: displayCategories(projected.categories) };
+      return { ...projected, name: displayAppName(projected.dev ? null : projected.appId, projected.name),
+        categories: displayCategories(projected.categories) };
     });
     const loadPolicy = async () => {
       try {
@@ -2137,8 +2139,6 @@ function App() {
             )}
           </select>
         </div>
-        {catalogState === "ready" && <MarketPrices apps={publicApps} onSelect={onSelect}
-          icon={AppIcon} filtering={!!query.trim() || category !== "All"} />}
         {families.length > 0 && !query.trim() && (category === "All" || category === "Suites") && (
           <nav className="suite-shortcuts" aria-label="Browse app suites">
             {families.map(family => (
@@ -2155,6 +2155,8 @@ function App() {
             ))}
           </nav>
         )}
+        {catalogState === "ready" && <MarketPrices apps={publicApps} families={families} suiteIds={suiteIds} onSelect={onSelect}
+          icon={AppIcon} filtering={!!query.trim() || category !== "All"} />}
       </div>
 
       {/* grid */}

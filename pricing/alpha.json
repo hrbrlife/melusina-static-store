@@ -52,6 +52,136 @@
       "prices": {
         "year": "1"
       }
+    },
+    {
+      "appId": "trnexckeqk52ueny78tu571791g6e8s1wmyfq0c9djcdcr5xfchh",
+      "name": "mipropti Building",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "5"
+      }
+    },
+    {
+      "appId": "t3s9wv96ss92ka3eftxqg5qm8e5ezw07xyuk1xdm2prj1kn058wh",
+      "name": "Operator Desk",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "5"
+      }
+    },
+    {
+      "appId": "kwr1wh28napqprfqg585g4qtj9xvm7qyme5n0fhpz2ux3s9g8vhh",
+      "name": "Owner Mandate",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "5"
+      }
+    },
+    {
+      "appId": "z9rf4c9x2shvsdyze467jwaqh8ntpzvd5q6gfmzht4apa5m4cv70",
+      "name": "HRbock Register",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "5"
+      }
+    },
+    {
+      "appId": "ktkcf0aspy4eqqs079e3dnw3v5rkn54eg4vf3kxx1wvtx18xqsg0",
+      "name": "HRbock Deploy",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "5"
+      }
+    },
+    {
+      "appId": "s3441hau5p52vc8vhfzmzkkp16p13ya1tmvp15ku5hm2kyqueaqh",
+      "name": "HRbock Payroll",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "5"
+      }
+    },
+    {
+      "appId": "te50yudqxksm9ghu3t4cpvfaaph4sh19a92n3u00z05m1uf46cd0",
+      "name": "HRbock Safety",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "5"
+      }
+    },
+    {
+      "appId": "6jgjw71rjqffp9r6w3hph0w2t8js3yfzpt9tkrcm2kfajmzqst4h",
+      "name": "HRbock Academy",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "5"
+      }
+    },
+    {
+      "appId": "y5s7mur3m4uhk854zw72rrd67mdm6v3gexh9z154hqm54gtp2fdh",
+      "name": "Keesbuch Book",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "5"
+      }
+    },
+    {
+      "appId": "zw11cmrky3yg3gp8hxkauv51dzc6vhxncqhrqq0ew55fp8cnfhq0",
+      "name": "Keesbuch Group",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "5"
+      }
+    },
+    {
+      "appId": "17cvetufv21u043dkpu5q493rnf5854vw6f6ny9yt2sftpex43j0",
+      "name": "Keesbuch Portal",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "5"
+      }
+    },
+    {
+      "appId": "sq892kn6dxe1p64t8cvw9pahgdkhayv02psk0qqj5dux8165mjq0",
+      "name": "Keesbuch Drop",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "5"
+      }
+    },
+    {
+      "appId": "jv7fz1h3ut1fdzw2w8km9nev9xdyvwwsunp9kt5zg6421e1v378h",
+      "name": "Keesbuch Practice",
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "year": "5"
+      }
     }
   ],
   "resources": [

@@ -33,11 +33,14 @@ export async function validateBook(book) {
       !Array.isArray(data.offers) || !data.offers.length) return false;
   if (data.resources !== undefined) {
     const kinds = new Set(["browser", "desktop"]);
-    if (!Array.isArray(data.resources) || data.resources.length !== 2 ||
+    if (data.resources?.length === 3) kinds.add("storage");
+    if (!Array.isArray(data.resources) || data.resources.length !== kinds.size ||
       data.resources.some(r => !r || r.appId !== "yea96s13pj9d7ugxzjuc8447u0ar42drx8ty8vcy61zw130c1ueh" ||
         r.name !== "Vintage" || !kinds.delete(r.workload) ||
         !Number.isSafeInteger(r.amount) || r.amount < 1 || r.amount > 1000 ||
-        !Number.isSafeInteger(r.included) || r.included < 0 || r.included > 1440 ||
+        (r.workload === "storage" ?
+          r.unit !== "byte-day" || r.block !== 268435456 || r.included !== 67108864 :
+          r.unit !== undefined || r.block !== undefined || !Number.isSafeInteger(r.included) || r.included < 0 || r.included > 1440) ||
         data.offers.some(o => o?.appId === r.appId))) return false;
   }
   const bytes = new TextEncoder().encode(JSON.stringify(data));

@@ -71,6 +71,15 @@
       "workload": "desktop",
       "perMinute": "0.011",
       "included": 5
+    },
+    {
+      "appId": "yea96s13pj9d7ugxzjuc8447u0ar42drx8ty8vcy61zw130c1ueh",
+      "name": "Vintage",
+      "workload": "storage",
+      "unit": "byte-day",
+      "block": 268435456,
+      "perBlock": "0.001",
+      "included": 67108864
     }
   ]
 }

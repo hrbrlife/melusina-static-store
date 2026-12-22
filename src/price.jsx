@@ -92,21 +92,30 @@ export function Price({ app, detail = false, summary = false }) {
   const rows = book.offers.filter(o => o.appId === app.appId);
   const resources = book.resources?.filter(r => r.appId === app.appId);
   if (resources?.length) {
-    const label = r => r.workload === "browser" ? "Browser" : "Dev desktop";
+    const saved = resources.find(r => r.unit === "byte-day");
+    const runtime = resources.filter(r => !r.unit);
+    const label = r => r.workload === "browser" ? "Browser" : "Desktop";
     if (!detail) return <span className="price-line has-plans" data-price-for={summary ? undefined : app.appId}>
-      <span>Free Pearls · Metered sessions</span>
-      {resources.map(r => <span key={r.workload}>{label(r)} · {units(60 * r.amount)} MLSNA/h</span>)}
+      <span>Free Pearls · Metered usage</span>
+      {runtime.map(r => <span key={r.workload}>{label(r)} · {units(60 * r.amount)} MLSNA/h</span>)}
+      {saved && <span>Saved storage · {saved.included / 2 ** 20} MiB free per Pearl</span>}
     </span>;
     return <section aria-label="Pricing" className="app-pricing">
-      <div className="price-heading"><h2>Vintage sessions</h2><span>Free Pearls · Usage per account</span></div>
-      <div className="price-table">{resources.map(r => <div key={r.workload} className="rate">
+      <div className="price-heading"><h2>Vintage resources</h2><span>Free Pearls · Usage per account</span></div>
+      <div className="price-table">{runtime.map(r => <div key={r.workload} className="rate">
         <div><strong>{label(r)}</strong><small>{r.included} minutes included each month</small></div>
         <div><small>Per active minute</small><strong>{units(r.amount)} MLSNA</strong></div>
         <div><small>60 paid minutes</small><strong>{units(60 * r.amount)} MLSNA</strong></div>
-      </div>)}</div>
+      </div>)}
+        {saved && <div className="rate">
+          <div><strong>Saved storage</strong><small>{saved.included / 2 ** 20} MiB free per Pearl</small></div>
+          <div><small>Per extra {saved.block / 2 ** 20} MiB or part</small><strong>{units(saved.amount)} MLSNA/day</strong></div>
+          <div><small>Measured at midnight UTC</small><strong>Temporary sessions are free to store</strong></div>
+        </div>}
+      </div>
       <div className="price-foot">
-        <p>Shared viewers count once. Startup is free. Spending starts only when you set a limit for a Pearl.
-          Alpha covers any time above your limit. Card or SOL adds {book.feeBps / 100}% when funding your account.</p>
+        <p>Minimal, Wine and Development share the Desktop rate. Shared viewers count once. Startup is free. Spending starts only when you set a limit for a Pearl.
+          Only the current save counts, even when closed. Alpha covers usage above your limit. Card or SOL adds {book.feeBps / 100}% when funding your account.</p>
         <a target="_blank" rel="noopener noreferrer" className="market-action"
             href={billing + "?offer=" + encodeURIComponent(app.appId) + "#services"}>Manage resources ↗</a>
       </div>

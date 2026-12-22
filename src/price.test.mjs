@@ -72,7 +72,7 @@ test("explicit Shell theme wins over a saved Bazaar choice and system default", 
 test("Vintage prices bind both workloads to the published app and revision", async () => {
   const book = compile(source, catalog);
   assert.deepEqual(book.resources.map(r => [r.workload, r.amount, r.included]),
-    [["browser", 7, 10], ["desktop", 11, 5]]);
+    [["browser", 7, 10], ["desktop", 11, 5], ["storage", 1, 67108864]]);
   assert.ok(await validateBook(book));
   const edited = structuredClone(book);
   edited.resources[1].amount++;
@@ -83,6 +83,12 @@ test("Vintage prices bind both workloads to the published app and revision", asy
     Object.assign(bad.resources[1], change);
     assert.throws(() => compile(bad, catalog));
   }
+  for (const change of [{ unit: "minute" }, { block: 1 }, { included: 0 }, { perMinute: "1" }, { perBlock: "0" }]) {
+    const bad = structuredClone(source);
+    Object.assign(bad.resources[2], change);
+    assert.throws(() => compile(bad, catalog));
+  }
+  assert.ok(await validateBook(compile({ ...source, resources: source.resources.slice(0, 2) }, catalog)));
   const older = compile({ ...source, resources: undefined }, catalog);
   assert.ok(await validateBook(older));
   assert.notEqual(older.revision, book.revision);

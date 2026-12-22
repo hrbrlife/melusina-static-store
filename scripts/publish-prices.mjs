@@ -50,13 +50,21 @@ export function compile(input, index) {
   const plan = { schema: "alpha-mlsna-1", network: "synthetic", feeBps: count(input.feeBps, 2500),
     freeAllowance: units(input.freeAllowance), offers };
   if (input.resources !== undefined) {
-    assert(Array.isArray(input.resources) && input.resources.length === 2);
+    assert(Array.isArray(input.resources) && [2, 3].includes(input.resources.length));
     const workloads = new Set(["browser", "desktop"]);
-    plan.resources = input.resources.map(({ appId, name, workload, perMinute, included }) => {
+    if (input.resources.length === 3) workloads.add("storage");
+    plan.resources = input.resources.map(({ appId, name, workload, perMinute, included, perBlock, unit, block }) => {
       const row = apps.get(appId);
       assert(appId === "yea96s13pj9d7ugxzjuc8447u0ar42drx8ty8vcy61zw130c1ueh" && !seen.has(appId));
       assert(name === "Vintage" && row && (row.name || row.title) === name, "Station app mismatch");
       assert(workloads.delete(workload), "Missing or duplicate workload");
+      if (workload === "storage") {
+        assert(perMinute === undefined && unit === "byte-day" && block === 256 * 2 ** 20);
+        const amount = units(perBlock);
+        assert(amount <= 1000 && included === 64 * 2 ** 20);
+        return { appId, name, workload, unit, block, amount, included };
+      }
+      assert(unit === undefined && block === undefined && perBlock === undefined);
       const amount = units(perMinute);
       assert(amount <= 1000, "Review rates above 1 MLSNA per minute");
       return { appId, name, workload, amount, included: count(included, 1440) };

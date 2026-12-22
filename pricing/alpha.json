@@ -1,7 +1,7 @@
 {
   "network": "synthetic",
   "feeBps": 1000,
-  "freeAllowance": "1",
+  "freeAllowance": "0",
   "apps": [
     {
       "appId": "q4332kctv72tw70z8cgfk0adxve57p12fe34vfyhcftactv6w360",
@@ -28,33 +28,13 @@
     {
       "appId": "v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh",
       "name": "AiLagoon",
-      "scope": "lagoon",
-      "tiers": [
-        {
-          "tier": "Plus",
-          "allowance": "10",
-          "prices": {
-            "month": "9",
-            "year": "90"
-          }
-        },
-        {
-          "tier": "Pro",
-          "allowance": "35",
-          "prices": {
-            "month": "29",
-            "year": "290"
-          }
-        },
-        {
-          "tier": "Team",
-          "allowance": "100",
-          "prices": {
-            "month": "79",
-            "year": "790"
-          }
-        }
-      ]
+      "scope": "pearl",
+      "free": 2,
+      "trial": 0,
+      "prices": {
+        "once": "2"
+      },
+      "euroCents": 200
     }
   ],
   "resources": [
@@ -81,5 +61,27 @@
       "perBlock": "0.001",
       "included": 67108864
     }
-  ]
+  ],
+  "hosted": {
+    "currency": "EUR",
+    "per": 1000000,
+    "models": [
+      {
+        "id": "google/gemma-4-31b-it",
+        "name": "Gemma 4 31B",
+        "country": "LU",
+        "available": false,
+        "inputMicros": 500000,
+        "outputMicros": 1500000
+      },
+      {
+        "id": "Qwen/Qwen3-8B",
+        "name": "Qwen3 8B",
+        "country": "LU",
+        "available": false,
+        "inputMicros": 200000,
+        "outputMicros": 600000
+      }
+    ]
+  }
 }

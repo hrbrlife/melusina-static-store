@@ -29,8 +29,18 @@ export async function validateBook(book) {
   const { revision, ...data } = book;
   if (data.schema !== "alpha-mlsna-1" || data.network !== "synthetic" ||
       !Number.isSafeInteger(data.feeBps) || data.feeBps < 0 || data.feeBps > 2500 ||
-      !Number.isSafeInteger(data.freeAllowance) || data.freeAllowance <= 0 ||
+      !Number.isSafeInteger(data.freeAllowance) || data.freeAllowance < 0 ||
       !Array.isArray(data.offers) || !data.offers.length) return false;
+  if (data.hosted) {
+    const ai = data.offers.filter(o => o?.appId === "v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh");
+    if (ai.length !== 1 || ai[0].scope !== "pearl" || ai[0].amount !== 2000 ||
+        ai[0].euroCents !== 200 || ai[0].term !== "once" || ai[0].free !== 2 ||
+        data.hosted.currency !== "EUR" || data.hosted.per !== 1000000 ||
+        !Array.isArray(data.hosted.models) || !data.hosted.models.length ||
+        data.hosted.models.some(m => m?.available !== false || !/^[A-Z]{2}$/.test(m.country) ||
+          !Number.isSafeInteger(m.inputMicros) || !Number.isSafeInteger(m.outputMicros) ||
+          m.inputMicros < 1 || m.outputMicros < 1)) return false;
+  } else if (!data.freeAllowance) return false;
   if (data.resources !== undefined) {
     const kinds = new Set(["browser", "desktop"]);
     if (data.resources?.length === 3) kinds.add("storage");
@@ -60,6 +70,8 @@ export function previewPrice(rows) {
     const lowest = choices.reduce((a, b) => a.amount < b.amount ? a : b);
     return { title: "Free plan", terms: "Paid plans from " + priceText(lowest) };
   }
+  if (rows[0].euroCents) return { title: free + " free Pearls", scope: "Per extra Pearl",
+    terms: "€" + rows[0].euroCents / 100 + " once · " + rows[0].amount / 1000 + " test MLSNA" };
   const title = [free && (free + " free " + (free === 1 ? "Pearl" : "Pearls")),
     trial && (trial + "-day trial")].filter(Boolean).join(" · ");
   return { title, terms: rows.map(row => priceText(row)).join(" or "),

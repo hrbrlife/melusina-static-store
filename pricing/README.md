@@ -1,6 +1,6 @@
 # Alpha prices
 
-The publisher chooses an app ID and the matching signed catalog name. Edit the reviewed Alpha manifest in this directory. Use exact decimal MLSNA strings (up to three places). Set the scope to `app` or `pearl` and provide `once`, `year` or both. The first `free` new Pearls are covered and the next receives one `trial` in days. Existing Pearls retain access. For AiLagoon, use three named tiers with monthly allowances and month or year terms. Free is automatic. All prices are test values.
+The publisher chooses an app ID and the matching signed catalog name. Edit the reviewed Alpha manifest in this directory. Use exact decimal MLSNA strings (up to three places). Set the scope to `app` or `pearl` and provide `once`, `year` or both. The first `free` new Pearls are covered and the next receives one `trial` in days. Existing Pearls retain access. AiLagoon includes two concurrent Pearls. Its additional Pearl license is a one-time €2 reference price, represented by 2 test MLSNA on Alpha. Input and output prices in the hosted preview are integer millionths of a euro per million tokens, before general account discounts. The compiler rejects enabled providers until a separate reviewed connection and metering release. All prices are test values.
 
 Run the compiler after verifying the package catalog. The catalog is an input and remains byte-for-byte unchanged.
 
@@ -24,3 +24,7 @@ App installation and Pearl creation in Vintage are free. The first active Chromi
 The Shell supplies only a light or dark theme and an optional public app ID to the public Bazaar. The private balance stays in the Shell. The Bazaar verifies the published revision for completeness and displays prices from the same book as the Shell, including free allowances, manual terms, extra-Pearl versus whole-app coverage and card or SOL totals. The Shell requotes before payment. Missing or partial prices show a retry action.
 
 For the isolated remote-development build, use this checkout's UI source, HTML and manifest with the reviewed Alpha deployment's installation-policy.js, development-origins.js, app-icon-map.js and signed artwork. Keep those inputs isolated from governed builds. Build with VITE_DEVELOPMENT_PROFILE=melusina-remote-development-v1. The Alpha deployment links only to its own development Shell and the matching Store package. Run the tests on both output directories with BAZAAR_UI_TEST_DIR set and compare the price book and catalog hashes before replacing the entry document. Keep the prior entry document and hashed assets available for rollback.
+
+## Saved storage
+
+Vintage charges the current retained save once at midnight UTC for each active Pearl. Each has 64 MiB free, then 0.001 test MLSNA per started 256 MiB-day. The owner approves one combined monthly cap for minutes and storage, valid only for the published revision. Recovery copies, temporary and trashed Pearls, missing measurements and past periods never produce storage debits. Spending is off by default.

@@ -27,28 +27,32 @@ export function compile(input, index) {
     assert(/^[a-z0-9]{52}$/.test(appId) && !seen.has(appId));
     seen.add(appId);
     assert(apps.has(appId) && (apps.get(appId).name || apps.get(appId).title) === name, "App ID/name mismatch");
-    assert(["app", "pearl", "lagoon"].includes(scope));
-    const lagoon = scope === "lagoon";
-    if (lagoon) {
-      assert(name === "AiLagoon" && app.tiers.length === 3);
-      assert.equal(new Set(app.tiers.map(t => t.tier)).size, 3);
-    }
+    assert(["app", "pearl"].includes(scope) && !app.tiers);
     const free = count(app.free ?? 0, 1000), trial = count(app.trial ?? 0, 365);
-    for (const level of lagoon ? app.tiers : [app]) {
-      if (lagoon) assert(/^[a-zA-Z0-9_-]{1,24}$/.test(level.tier) && !free && !trial);
-      const prices = Object.entries(level.prices);
-      assert(prices.length && prices.length <= 2);
-      for (const [term, price] of prices) {
-        assert(term === "year" || term === (lagoon ? "month" : "once"));
-        const tier = lagoon ? level.tier : null;
-        const sku = [appId, tier || scope, term].join("-");
-        offers.push({ sku, appId, scope, name: tier ? name + " " + tier : name, free, trial,
-          amount: units(price), term, ...(lagoon ? { tier, allowance: units(level.allowance) } : {}) });
-      }
+    const prices = Object.entries(app.prices);
+    assert(prices.length && prices.length <= 2);
+    const ai = appId === "v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh";
+    if (ai) assert(name === "AiLagoon" && scope === "pearl" && free === 2 && !trial &&
+      prices.length === 1 && app.euroCents === 200 && units(app.prices.once) === app.euroCents * 10);
+    for (const [term, price] of prices) {
+      assert(term === "year" || term === "once");
+      const sku = [appId, scope, term].join("-");
+      offers.push({ sku, appId, scope, name, free, trial, amount: units(price), term,
+        ...(ai ? { euroCents: app.euroCents } : {}) });
     }
   }
+  assert(input.freeAllowance === "0" && input.hosted.currency === "EUR" && input.hosted.per === 1000000);
+  const seenModels = new Set();
+  const models = input.hosted.models.map(({ id, name, country, available, inputMicros, outputMicros }) => {
+    assert(typeof id === "string" && /^[A-Za-z0-9._:/-]{1,128}$/.test(id) && !seenModels.has(id));
+    seenModels.add(id);
+    assert(typeof name === "string" && name.trim() && name.length <= 64 && /^[A-Z]{2}$/.test(country));
+    assert(available === false && count(inputMicros, 1000000000) && count(outputMicros, 1000000000));
+    return { id, name, country, available, inputMicros, outputMicros };
+  });
+  assert(models.length && models.length <= 50);
   const plan = { schema: "alpha-mlsna-1", network: "synthetic", feeBps: count(input.feeBps, 2500),
-    freeAllowance: units(input.freeAllowance), offers };
+    freeAllowance: 0, offers, hosted: { currency: "EUR", per: 1000000, models } };
   if (input.resources !== undefined) {
     assert(Array.isArray(input.resources) && [2, 3].includes(input.resources.length));
     const workloads = new Set(["browser", "desktop"]);

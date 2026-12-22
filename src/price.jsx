@@ -133,7 +133,7 @@ export function Price({ app, detail = false, summary = false }) {
   return <section aria-label="Pricing" className="app-pricing">
     <div className="price-heading">
       <h2>{title}</h2><span>{lagoon ? "Free includes " + units(book.freeAllowance) +
-        " MLSNA of inference each month" : terms}</span>
+        " MLSNA of inference each month" : terms + (rows[0].euroCents ? " · €2 once per additional Pearl" : "")}</span>
     </div>
     <div className="price-table">
       {plans.map(plan => {
@@ -148,6 +148,7 @@ export function Price({ app, detail = false, summary = false }) {
       })}
     </div>
     <div className="price-foot">
+      {rows[0].euroCents && <p>Pearl Bay models are coming soon. Input and output tokens will be priced separately, with discounts from your Pearl Bay subscription. Your own provider bills you directly when you use its key.</p>}
       <p>{lagoon ? "One plan covers your account. Pearls are free." :
         rows[0].scope === "app" ? "One license covers all your Pearls in this app." :
         "One license covers one extra Pearl. Move it to Trash to reuse the slot."}

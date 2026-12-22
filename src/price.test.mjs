@@ -7,12 +7,12 @@ const source = JSON.parse(readFileSync(new URL("../pricing/alpha.json", import.m
 const catalog = { apps: [...source.apps, source.resources[0]].map(({ appId, name }) => ({ appId, name })) };
 test("stable published units, scope and revision", () => {
   const result = compile(source, catalog);
-  assert.equal(result.offers.length, 10);
-  assert.equal(result.freeAllowance, 1000);
+  assert.equal(result.offers.length, 5);
+  assert.equal(result.freeAllowance, 0);
   assert.equal(result.feeBps, 1000);
   assert.equal(result.offers[0].amount, 25000);
-  assert.equal(new Set(result.offers.map(o => o.sku)).size, 10);
-  assert.equal(result.offers.filter(o => o.scope === "lagoon").length, 6);
+  assert.equal(new Set(result.offers.map(o => o.sku)).size, 5);
+  assert.equal(result.offers.filter(o => o.scope === "lagoon").length, 0);
   assert.deepEqual(result, compile(source, catalog));
   assert.notEqual(result.revision, compile({ ...source, feeBps: 0 }, catalog).revision);
 });
@@ -30,7 +30,7 @@ import { priceSummary, priceText } from "./price-summary.mjs";
 
 test("the Store distinguishes extra Pearls from whole-app prices and includes the full fee", () => {
   const book = compile(source, catalog);
-  const read = scope => priceSummary(book.offers.filter(o => o.scope === scope), book.feeBps);
+  const read = scope => priceSummary(book.offers.filter(o => o.scope === scope && o.name !== "AiLagoon"), book.feeBps);
   const diagram = read("pearl");
   assert.equal(diagram.title, "Per extra Pearl");
   assert.equal(diagram.terms, "3 free Pearls · One 14-day trial");
@@ -38,7 +38,10 @@ test("the Store distinguishes extra Pearls from whole-app prices and includes th
   assert.equal(diagram.plans[0].card, "8.80 MLSNA once or 3.30 MLSNA/year");
   assert.equal(read("app").title, "Whole app");
   assert.equal(read("app").plans[0].card, "27.50 MLSNA once or 11 MLSNA/year");
-  assert.equal(read("lagoon").plans.length, 3);
+  const ai = book.offers.filter(o => o.name === "AiLagoon");
+  assert.equal(priceSummary(ai, book.feeBps).plans[0].card, "2.20 MLSNA once");
+  assert.equal(ai[0].euroCents, 200);
+  assert.throws(() => compile({ ...source, hosted: { ...source.hosted, models: [{...source.hosted.models[0],available:true}] } }, catalog));
   assert.equal(priceText({ term: "once", amount: 50001 }, 1000), "55.002 MLSNA once");
 });
 
@@ -52,12 +55,12 @@ test("a broken or incomplete price list never masquerades as a free store", asyn
     { ...book, offers: book.offers.slice(1) }, { ...book, network: "other" }]) {
     assert.equal(await validateBook(altered), false);
   }
-  const read = scope => previewPrice(book.offers.filter(o => o.scope === scope));
+  const read = scope => previewPrice(book.offers.filter(o => o.scope === scope && o.name !== "AiLagoon"));
   assert.equal(read("pearl").scope, "Per extra Pearl");
   assert.equal(read("pearl").terms, "8 MLSNA once or 3 MLSNA/year");
   assert.equal(read("app").title, "3 free Pearls · 14-day trial");
   assert.equal(read("app").scope, "Whole app");
-  assert.equal(read("lagoon").terms, "Paid plans from 9 MLSNA/month");
+  assert.equal(previewPrice(book.offers.filter(o => o.name === "AiLagoon")).terms, "€2 once · 2 test MLSNA");
   assert.equal(read("none").title, "Free Pearls");
 });
 

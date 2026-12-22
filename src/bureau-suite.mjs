@@ -36,6 +36,24 @@ export const KEESBUCH = Object.freeze({
   practice: "jv7fz1h3ut1fdzw2w8km9nev9xdyvwwsunp9kt5zg6421e1v378h",
 });
 
+export const AILAGOON = Object.freeze({
+  router: "v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh",
+  jinn: "vau6r6xst3mg96npt6zf0wkc1hzycrtzprd2su7z38myaudam3kh",
+});
+
+export const COMS = Object.freeze({
+  mermail: "wfy0c4706yw6rp70t4a4pse8c2spm0d4hdasya6vkc4fdhhyw86h",
+  teleport: "ar4the0nec9myt6k4h5qw7x4fgwnyg8r8nf42t84jygst97c7e3h",
+  botmother: "xjdtxcy392qtrf317pyutxt2h5m022h291juzj1fs7023qsck3j0",
+});
+
+export const COMPLIANCE = Object.freeze({
+  dueprocess: "47der88w353m8ne2j009yj7yzh9dhhmgqfy8an66qt0za1cj0ax0",
+  namedcoin: "8kea8reanvm5cw7awrxj8udguh5hf3yfcns01fmq7vq42ps2hvuh",
+  creeper: "pm1afskzvf2vfasvxhwktk0u0sq7um0942psrdzdhf7w463n92eh",
+  opensanctions: "msgn23jkp96yrup53t1yv71ens7kpda7yw10p8aepdzg7rhqssdh",
+});
+
 // Keep signed package titles unchanged. Public labels also appear on receipts.
 const labels = new Map([
   [MIPROPTI.building, "MiPropti Building"],
@@ -52,8 +70,19 @@ const labels = new Map([
   [KEESBUCH.drop, "KeesBbuch Drop"],
   [KEESBUCH.practice, "KeesBbuch Practice"],
 ]);
+export const receiptAppName = (appId, fallback) => labels.get(appId) ?? fallback;
 
-export const displayAppName = (appId, fallback) => labels.get(appId) ?? fallback;
+// Store and launcher aliases leave the signed package and pricing names intact.
+const aliases = new Map([
+  [AILAGOON.router, "AiRouter"],
+  [COMS.mermail, "Mermail"],
+  [COMPLIANCE.dueprocess, "DueProcess"],
+]);
+
+export const displayAppName = (appId, fallback) => aliases.get(appId) ?? receiptAppName(appId, fallback);
+
+// Teleport reserves action zero for capability input. Only its room action creates a Pearl.
+export const suiteActionIndex = appId => appId === COMS.teleport ? 1 : 0;
 
 export const SUITES = Object.freeze([
   { id: "bureau", name: "Bureau Suite", icon: "/bureau-suite.svg", apps: BUREAU },
@@ -61,6 +90,9 @@ export const SUITES = Object.freeze([
   { id: "mipropti", name: "MiPropti Suite", icon: "/mipropti.svg", apps: MIPROPTI },
   { id: "hrbock", name: "HrBock Suite", icon: "/hrbock.svg", apps: HRBOCK },
   { id: "keesbuch", name: "KeesBbuch Suite", icon: "/keesbuch.svg", apps: KEESBUCH },
+  { id: "ailagoon", name: "AiLagoon Suite", icon: "/ailagoon.svg", apps: AILAGOON },
+  { id: "coms", name: "Coms Suite", icon: "/coms.svg", apps: COMS },
+  { id: "compliance", name: "Compliance Suite", icon: "/compliance.svg", apps: COMPLIANCE },
 ].map(Object.freeze));
 
 export const ROBOVOUS = ROBOFOLIO.robovous;
@@ -90,6 +122,15 @@ export const APP_PURPOSE = Object.freeze({
   [KEESBUCH.portal]: "Publish approved accounts",
   [KEESBUCH.drop]: "Send receipts to your bookkeeper",
   [KEESBUCH.practice]: "Manage client books and deadlines",
+  [AILAGOON.router]: "Compare AI models and route requests",
+  [AILAGOON.jinn]: "Chat with the Pearls you choose",
+  [COMS.mermail]: "Read, organise and send email",
+  [COMS.teleport]: "Share private chats and calls",
+  [COMS.botmother]: "Build and test messaging bots",
+  [COMPLIANCE.dueprocess]: "Review compliance cases and approvals",
+  [COMPLIANCE.namedcoin]: "Manage identity checks and attestations",
+  [COMPLIANCE.creeper]: "Research public sources for case reviews",
+  [COMPLIANCE.opensanctions]: "Screen names against sanctions lists",
 });
 
 const keywords = new Map([
@@ -97,6 +138,13 @@ const keywords = new Map([
   [ROBOFOLIO.cal, "agenda"], [ROBOFOLIO.robovous, "bookings scheduling calendar teams"],
   [ROBOFOLIO.concept, "notebook writing"],
   [MIPROPTI.desk, "property management"], [MIPROPTI.mandate, "rental management"],
+  [AILAGOON.router, "airouter ai router models providers"],
+  [COMS.mermail, "mermail email inbox communications"],
+  [COMS.teleport, "messages communications video"],
+  [COMS.botmother, "communications telegram whatsapp"],
+  [COMPLIANCE.dueprocess, "compliance console kyc"],
+  [COMPLIANCE.namedcoin, "kyc identity"],
+  [COMPLIANCE.opensanctions, "screening"],
 ]);
 
 export function searchTerms(value) {
@@ -143,7 +191,7 @@ function validatedMembers(suites, apps, id, name, allowed) {
   const ids = [];
   for (const member of members) {
     if (!member || !Object.hasOwn(allowed, member.id) || allowed[member.id] !== member.appId ||
-        member.actionIndex !== 0 || ids.includes(member.appId) ||
+        member.actionIndex !== suiteActionIndex(member.appId) || ids.includes(member.appId) ||
         apps.filter(app => app?.appId === member.appId).length !== 1 ||
         apps.some(app => app?.appId === member.appId && (app.appStallOnly || app.dev))) return [];
     ids.push(member.appId);

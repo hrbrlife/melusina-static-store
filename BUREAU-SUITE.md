@@ -10,11 +10,11 @@ Run these commands from the Store checkout. The projection checks package IDs, h
 
 ```sh
 set -eu
-for product in bureau robofolio mipropti hrbock keesbuch
+for product in bureau robofolio mipropti hrbock keesbuch ailagoon coms compliance
 do
   node scripts/project-bureau-suite.mjs "$STAGE" "$DEVELOPMENT_UI" --"$product" --write
 done
-for product in bureau robofolio mipropti hrbock keesbuch
+for product in bureau robofolio mipropti hrbock keesbuch ailagoon coms compliance
 do
   node scripts/project-bureau-suite.mjs "$STAGE" "$DEVELOPMENT_UI" --"$product"
 done
@@ -24,7 +24,17 @@ node scripts/project-suite-install.mjs "$DEVELOPMENT_UI"
 BAZAAR_UI_TEST_DIR="$DEVELOPMENT_UI/dist" node --test src/*.test.mjs
 ```
 
-Publish the matching public index, Shell configuration, native artwork and frontend together. Each of the five suites supplies a header and individual app icons. A single-app release should preserve the full suite membership.
+Publish the matching public index, Shell configuration, native artwork and frontend together. Each of the eight suites supplies a header and individual app icons. A single-app release should preserve the full suite membership.
+
+## Suite membership
+
+| Suite | Apps in installation order |
+| --- | --- |
+| AiLagoon Suite | AiRouter, Jinn |
+| Coms Suite | Mermail, Teleport, BotMother |
+| Compliance Suite | DueProcess, NamedCoin, Creeper, OpenSanctions |
+
+AiRouter, Mermail and DueProcess display the existing signed AiLagoon, MerMail and DueProcess Compliance Console packages. NamedCoin uses the identity app. The Configurator and templates stay independent. The Store and Shell use the same signed IDs and creation actions. Each package retains its own licence and receipt name.
 
 ## License check
 
@@ -40,4 +50,4 @@ A signed-in user can install one app independently. On a partial failure the use
 
 ## Verify the first launch
 
-Start with a blank account. Confirm that Bureau Suite offers four apps, Robofolio five, MiPropti three, KeesBbuch five and HrBock five. Check that selecting a single app shows its own details. Open New Pearl and verify that the launch choices match the signed members, one per app. Confirm that Robofolio contains Contacts, Cal, Secrets, RoboVous and Concept. Open RoboVous to create a booking calendar and Concept to create a notebook.
+Start with a blank account. Confirm that Bureau Suite offers four apps, Robofolio five, MiPropti three, KeesBbuch five, HrBock five, AiLagoon two, Coms three and Compliance four. Check that selecting a single app shows its own details. Open New Pearl and verify that each member exposes its normal creation choices. Teleport uses action 1 for New Teleport Room. Action 0 is reserved. Mermail and DueProcess each offer two creation choices. Confirm that Robofolio contains Contacts, Cal, Secrets, RoboVous and Concept. Open RoboVous to create a booking calendar and Concept to create a notebook.

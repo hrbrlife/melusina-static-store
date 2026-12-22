@@ -333,7 +333,7 @@ img{display:block;max-width:100%}
 .cat-scroll::-webkit-scrollbar{display:none}
 .cat-scroll{scrollbar-width:none}
 .cat-scroll button{min-height:40px}
-.suite-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:12px 0 0}
+.suite-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 0}
 .suite-shortcuts button{display:flex;align-items:center;gap:12px;min-height:64px;text-align:left;background:${T.bgAlt};border:1px solid ${tint(T.cyan, 22)};padding:10px 14px;border-radius:10px;color:${T.text};cursor:pointer;font:600 15px/1.35 Inter,sans-serif}
 .suite-shortcuts img{width:42px;height:42px;flex:none;border-radius:10px}
 .suite-shortcuts small{display:block;color:${T.textSec};font-size:13px;font-weight:400;margin-top:3px}

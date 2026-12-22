@@ -64,26 +64,27 @@ test("search uses the public suite name and selected members", () => {
   assert.equal(matchesSuite("robofolio", ROBOFOLIO.secrets, { bureau: ids }), false);
 });
 
-import { SUITES, MIPROPTI, HRBOCK, KEESBUCH, displayAppName, ROBOVOUS, suiteMembership } from "./bureau-suite.mjs";
+import { SUITES, COMS, suiteActionIndex, receiptAppName, MIPROPTI, HRBOCK, KEESBUCH, displayAppName, ROBOVOUS, suiteMembership } from "./bureau-suite.mjs";
 
 const catalog = SUITES.map(({ id, name, apps: allowed }) => ({
   id, name,
-  members: Object.entries(allowed).map(([id, appId]) => ({ id, appId, actionIndex: 0 })),
+  members: Object.entries(allowed).map(([id, appId]) => ({ id, appId, actionIndex: suiteActionIndex(appId) })),
 }));
 const installed = catalog.flatMap(s => s.members.map(({ appId }) => ({ appId })));
 const sets = suiteMembership(catalog, installed);
 
-test("five suites retain all twenty-two launchers and group both RoboVous and Concept", () => {
+test("eight suites retain all thirty-one launchers and group both RoboVous and Concept", () => {
   const view = groupSuites(installed, sets);
   assert.deepEqual(view.map(r => r.appTitle),
-    ["Bureau Suite", "Robofolio", "MiPropti Suite", "HrBock Suite", "KeesBbuch Suite"]);
-  assert.deepEqual(view.map(r => r.members.length), [4, 5, 3, 5, 5]);
+    ["Bureau Suite", "Robofolio", "MiPropti Suite", "HrBock Suite", "KeesBbuch Suite",
+      "AiLagoon Suite", "Coms Suite", "Compliance Suite"]);
+  assert.deepEqual(view.map(r => r.members.length), [4, 5, 3, 5, 5, 2, 3, 4]);
   assert.deepEqual(view[1].members.map(m => m.appId), [
     ROBOFOLIO.contacts, ROBOFOLIO.cal, ROBOFOLIO.secrets, ROBOVOUS, ROBOFOLIO.concept,
   ]);
-  assert.equal(new Set(installed.map(r => r.appId)).size, 22);
+  assert.equal(new Set(installed.map(r => r.appId)).size, 31);
   assert.deepEqual(view.flatMap(r => r.members || r), installed);
-  for (const [family, members] of [["mipropti", MIPROPTI], ["hrbock", HRBOCK], ["keesbuch", KEESBUCH]]) {
+  for (const { id: family, apps: members } of SUITES.slice(2)) {
     const keys = Object.values(members);
     for (const needle of [family, family + " suite"]) {
       assert.deepEqual(installed.filter(r => matchesSuite(needle, r.appId, sets)).map(r => r.appId), keys);
@@ -119,7 +120,7 @@ test("search combines suite, app and task words without changing membership", ()
   const search = (text, id, fields = "", allowed = groups) =>
     matchesAppTerms(searchTerms(text), id, allowed, term => fields.includes(term));
   const ids = SUITES.flatMap(s => Object.values(s.apps));
-  assert.equal(ids.length, 22);
+  assert.equal(ids.length, 31);
   assert(ids.every(id => APP_PURPOSE[id]));
   assert.deepEqual(ids.filter(id => search(" office ", id)), groups.bureau);
   assert(search("MiPropti   Operator Desk", groups.mipropti[1], "operator desk"));
@@ -157,4 +158,55 @@ test("suite branding stays separate from package identity and preserves search",
   }
   const legacy = catalog.map(s => s.id === "hrbock" ? { ...s, name: "HRbock Suite" } : s);
   assert.deepEqual(suiteMembership(legacy, installed).hrbock, sets.hrbock);
+});
+
+test("AI, communications and compliance groups use the exact member IDs and public labels", () => {
+  const expected = {
+    "ailagoon": [
+      "AiRouter",
+      "Jinn"
+    ],
+    "coms": [
+      "Mermail",
+      "Teleport",
+      "BotMother"
+    ],
+    "compliance": [
+      "DueProcess",
+      "NamedCoin",
+      "Creeper",
+      "OpenSanctions"
+    ]
+  };
+  const titles = new Map([
+    ["v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh", "AiLagoon"],
+    ["vau6r6xst3mg96npt6zf0wkc1hzycrtzprd2su7z38myaudam3kh", "Jinn"],
+    ["wfy0c4706yw6rp70t4a4pse8c2spm0d4hdasya6vkc4fdhhyw86h", "MerMail"],
+    ["ar4the0nec9myt6k4h5qw7x4fgwnyg8r8nf42t84jygst97c7e3h", "Teleport"],
+    ["xjdtxcy392qtrf317pyutxt2h5m022h291juzj1fs7023qsck3j0", "BotMother"],
+    ["47der88w353m8ne2j009yj7yzh9dhhmgqfy8an66qt0za1cj0ax0", "DueProcess Compliance Console"],
+    ["8kea8reanvm5cw7awrxj8udguh5hf3yfcns01fmq7vq42ps2hvuh", "NamedCoin"],
+    ["pm1afskzvf2vfasvxhwktk0u0sq7um0942psrdzdhf7w463n92eh", "Creeper"],
+    ["msgn23jkp96yrup53t1yv71ens7kpda7yw10p8aepdzg7rhqssdh", "OpenSanctions"],
+  ]);
+  for (const [family, names] of Object.entries(expected)) {
+    assert.deepEqual(sets[family].map(id => displayAppName(id, titles.get(id))), names);
+    assert.deepEqual(groupSuites(installed.filter(row => sets[family].includes(row.appId)).reverse(), sets)
+      [0].members.map(m => m.appId), sets[family]);
+  }
+  assert(matchesAppTerms(searchTerms("ai router"), sets.ailagoon[0], sets, () => false));
+  assert(matchesAppTerms(searchTerms("communications"), sets.coms[0], sets, () => false));
+  assert.equal(displayAppName("unknown", "AiLagoon"), "AiLagoon");
+});
+
+test("only Teleport uses the second action and discovery names leave receipts unchanged", () => {
+  const coms = catalog.find(family => family.id === "coms");
+  assert.deepEqual(coms.members.map(m => m.actionIndex), [0, 1, 0]);
+  for (const index of [0, 2, "1", null, undefined]) {
+    const members = coms.members.map(m => m.appId === COMS.teleport ? { ...m, actionIndex: index } : m);
+    assert.deepEqual(suiteMembership([{ ...coms, members }], installed), {});
+  }
+  for (const id of [...sets.ailagoon, ...sets.coms, ...sets.compliance]) {
+    assert.equal(receiptAppName(id, "approved name"), "approved name");
+  }
 });

@@ -60,7 +60,7 @@ test("one new tab receives one exact selection, with fallback review if blocked"
 
 import { SUITES, ROBOVOUS } from "./bureau-suite.mjs";
 
-test("property, HR and accounting suites keep separate install selections and exclude RoboVous", () => {
+test("the six suites after Robofolio keep separate install selections and exclude RoboVous", () => {
   for (const { name, apps } of SUITES.slice(2)) {
     const group = { appTitle: name, members: members(apps) };
     assert.deepEqual(suiteSelection(group, allow, profile).packages,

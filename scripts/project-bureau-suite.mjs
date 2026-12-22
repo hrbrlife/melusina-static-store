@@ -4,10 +4,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, lstatSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SUITES, suiteMembership } from "../src/bureau-suite.mjs";
+import { AILAGOON, COMS, COMPLIANCE, SUITES, suiteActionIndex, suiteMembership } from "../src/bureau-suite.mjs";
 
 const [stage, ui, ...flags] = process.argv.slice(2);
 const flag = flags.includes("--write");
@@ -16,7 +17,7 @@ const selected = choices[0] || "--bureau";
 const definition = SUITES.find(entry => selected === "--" + entry.id);
 if (!stage || !ui || choices.length > 1 || !definition) {
   throw new Error("Usage: node scripts/project-bureau-suite.mjs STAGE DEVELOPMENT_UI " +
-    "[--bureau|--robofolio|--mipropti|--hrbock|--keesbuch] [--write]");
+    "[--bureau|--robofolio|--mipropti|--hrbock|--keesbuch|--ailagoon|--coms|--compliance] [--write]");
 }
 const configPath = join(stage, "config.json");
 const catalogPath = join(stage, "apps/index.json");
@@ -30,7 +31,7 @@ assert.equal(config.profile, "melusina-remote-development-v1");
 assert.ok(iconMap.startsWith("// Generated from the verified low-security native package manifests."),
   "Use the generated development map. The governed icon lock is managed separately.");
 
-const members = Object.entries(family).map(([id, appId]) => ({ id, appId, actionIndex: 0 }));
+const members = Object.entries(family).map(([id, appId]) => ({ id, appId, actionIndex: suiteActionIndex(appId) }));
 for (const doc of [config, catalog]) {
   const { id, name } = definition;
   if (flag) {
@@ -41,7 +42,23 @@ for (const doc of [config, catalog]) {
   assert.deepEqual(suiteMembership(doc.suites, doc.apps)[id], Object.values(family));
 }
 
-const pngs = new Map(), hashes = new Set();
+// Some packages are large and use different artwork formats. Read their verified
+// manifest without loading a decompressed application archive into the JS heap.
+function memberArt(spk, appId, format, variant) {
+  const temp = mkdtempSync(join(tmpdir(), "suite-art-"));
+  try {
+    const dir = join(temp, "app");
+    assert.equal(execFileSync("spk", ["unpack", spk, dir], { encoding: "utf8" }).trim(), appId);
+    const manifest = join(dir, "sandstorm-manifest");
+    assert.ok(lstatSync(manifest).isFile());
+    return execFileSync(process.execPath, [extractor, "--member", String(suiteActionIndex(appId)),
+      format, variant], { input: readFileSync(manifest) });
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+const assets = new Map(), hashes = new Set();
 for (const { id, appId } of members) {
   const row = config.apps.find(a => a.appId === appId);
   const card = catalog.apps.find(a => a.appId === appId);
@@ -74,14 +91,24 @@ for (const { id, appId } of members) {
     assert.equal(card.name, title);
     assert.equal(row.name, title);
   }
-  const png = execFileSync("bash", ["-o", "pipefail", "-c",
-    'tail -c +9 -- "$1" | xz -dc | "$2" "$3" --extract appGrid png dpi2x',
-    "extract", spk, process.execPath, extractor]);
-  assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
-  assert.equal(png.readUInt32BE(16), 256);
-  assert.equal(png.readUInt32BE(20), 256);
-  hashes.add(createHash("sha256").update(png).digest("hex"));
-  const path = "/icons/apps/" + appId + ".png";
+  const svg = [AILAGOON.jinn, COMPLIANCE.creeper, COMPLIANCE.opensanctions].includes(appId);
+  const format = svg ? "svg" : "png";
+  const small = appId === COMS.teleport;
+  const bytes = [AILAGOON, COMS, COMPLIANCE].includes(family)
+    ? memberArt(spk, appId, format, small ? "dpi1x" : "dpi2x")
+    : execFileSync("bash", ["-o", "pipefail", "-c",
+      'tail -c +9 -- "$1" | xz -dc | "$2" "$3" --extract appGrid png dpi2x',
+      "extract", spk, process.execPath, extractor]);
+  const path = "/icons/apps/" + appId + "." + format;
+  if (svg) {
+    // Existing reviewed SVGs may be verified but never replaced automatically.
+    assert.ok(bytes.equals(readFileSync(join(ui, "public", path))), id + " SVG requires review");
+  } else {
+    assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(bytes.readUInt32BE(16), small ? 128 : 256);
+    assert.equal(bytes.readUInt32BE(20), small ? 128 : 256);
+  }
+  hashes.add(createHash("sha256").update(bytes).digest("hex"));
   const entry = '"' + appId + '": "' + path + '"';
   const pattern = new RegExp('"' + appId + '": "/icons/apps/' + appId + '[.](png|svg)"', "g");
   if (flag && !iconMap.includes('"' + appId + '"')) {
@@ -92,18 +119,18 @@ for (const { id, appId } of members) {
   assert.equal(iconMap.match(pattern)?.length, 1, "Missing or duplicate member in development icon map");
   if (flag) iconMap = iconMap.replace(pattern, entry);
   assert.ok(iconMap.includes(entry));
-  pngs.set(join(ui, "public", path), png);
+  assets.set(join(ui, "public", path), bytes);
   console.log(id, row.version, row.packageId);
 }
 assert.equal(hashes.size, members.length, "Each member needs a distinct icon");
 const logo = readFileSync(new URL("../public/icons" + definition.icon, import.meta.url));
-pngs.set(join(ui, "public/icons", definition.icon), logo);
+assets.set(join(ui, "public/icons", definition.icon), logo);
 if (flag) {
-  for (const [file, bytes] of pngs) writeFileSync(file, bytes);
+  for (const [file, bytes] of assets) writeFileSync(file, bytes);
   writeFileSync(mapPath, iconMap);
   for (const [file, doc] of [[configPath, config], [catalogPath, catalog]]) {
     writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
   }
 } else {
-  for (const [file, bytes] of pngs) assert.ok(readFileSync(file).equals(bytes), file + " differs");
+  for (const [file, bytes] of assets) assert.ok(readFileSync(file).equals(bytes), file + " differs");
 }

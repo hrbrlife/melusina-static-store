@@ -18,7 +18,7 @@ function count(n, max) {
   return n;
 }
 
-import { displayAppName } from "../src/bureau-suite.mjs";
+import { receiptAppName } from "../src/bureau-suite.mjs";
 import { accountPolicy } from "../src/account-pricing.mjs";
 
 export function compile(input, index) {
@@ -41,7 +41,8 @@ export function compile(input, index) {
     for (const [term, price] of prices) {
       assert(term === "year" || term === "once");
       const sku = [appId, scope, term].join("-");
-      offers.push({ sku, appId, scope, name: displayAppName(appId, name), free, trial, amount: units(price), term,
+      offers.push({ sku, appId, scope, name: receiptAppName(appId, name),
+        free, trial, amount: units(price), term,
         ...(ai ? { euroCents: app.euroCents } : {}) });
     }
   }

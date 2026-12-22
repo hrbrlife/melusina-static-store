@@ -27,7 +27,11 @@ function usage() {
 
 const args = process.argv.slice(2);
 let command;
-if (args.length === 1 && args[0] === "--report") {
+if (args.length === 4 && args[0] === "--member") {
+  if (!["0", "1"].includes(args[1]) || !["svg", "png"].includes(args[2]) ||
+      !["dpi1x", "dpi2x"].includes(args[3])) usage();
+  command = { kind: "member", index: Number(args[1]), slot: "appGrid", format: args[2], variant: args[3] };
+} else if (args.length === 1 && args[0] === "--report") {
   command = { kind: "report" };
 } else if (args.length >= 3 && args[0] === "--extract") {
   const [slot, format, variant] = args.slice(1);
@@ -102,17 +106,25 @@ function iconReport(icon) {
 }
 
 const raw = fs.readFileSync(0);
-const signatureBytes = capnp.expectedSizeFromPrefix(raw);
-if (!Number.isSafeInteger(signatureBytes) || signatureBytes <= 0 || signatureBytes >= raw.length) {
-  throw new Error("check=app_icon_lock_source: invalid SPK signature-message prefix");
+function archiveManifest() {
+  const signatureBytes = capnp.expectedSizeFromPrefix(raw);
+  if (!Number.isSafeInteger(signatureBytes) || signatureBytes <= 0 || signatureBytes >= raw.length) {
+    throw new Error("check=app_icon_lock_source: invalid SPK signature-message prefix");
+  }
+
+  const archive = toJs(projection.ArchiveProjection, raw.subarray(signatureBytes));
+  const manifestFile = (archive.files || []).find((file) => file.name === "sandstorm-manifest");
+  if (!manifestFile || !manifestFile.regular) {
+    throw new Error("check=app_icon_lock_source: sandstorm-manifest missing or non-regular");
+  }
+  return Buffer.from(manifestFile.regular);
 }
 
-const archive = toJs(projection.ArchiveProjection, raw.subarray(signatureBytes));
-const manifestFile = (archive.files || []).find((file) => file.name === "sandstorm-manifest");
-if (!manifestFile || !manifestFile.regular) {
-  throw new Error("check=app_icon_lock_source: sandstorm-manifest missing or non-regular");
+// --member accepts only the sandstorm-manifest from the caller's verified spk unpack.
+const manifest = toJs(sandstorm.Manifest, command.kind === "member" ? raw : archiveManifest());
+if (command.kind === "member" && !Object.hasOwn(manifest.actions?.[command.index]?.input ?? {}, "none")) {
+  throw new Error("Missing suite creation action at " + command.index);
 }
-const manifest = toJs(sandstorm.Manifest, Buffer.from(manifestFile.regular));
 const icons = (manifest.metadata && manifest.metadata.icons) || {};
 
 if (command.kind === "report") {

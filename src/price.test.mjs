@@ -89,14 +89,16 @@ test("the published plans separate account capacity, licenses and usage on all t
   assert.deepEqual(plans.map(p => [p.id, euros(p.month), euros(p.year), p.pearls,
     gigabytes(p.storageMB), p.discountBps, p.runtimeBps, p.allLicenses]), [
     ["payg", "€0", "€0", 50, "2.5 GB", 0, 0, false],
-    ["starter", "€6", "€50.40", 150, "30 GB", 1000, 0, false],
-    ["indie", "€29", "€243.60", 500, "100 GB", 2500, 500, false],
-    ["pro", "€99", "€831.60", null, "250 GB", 4000, 1000, false],
-    ["ultra", "€799", "€6,711.60", null, "1,000 GB", 4000, 1500, true],
+    ["starter", "€6", "€54", 150, "30 GB", 1000, 0, false],
+    ["indie", "€29", "€261", 500, "100 GB", 2500, 500, false],
+    ["pro", "€99", "€891", null, "250 GB", 4000, 1000, false],
+    ["ultra", "€799", "€7,191", null, "1,000 GB", 4000, 1500, true],
   ]);
   assert.deepEqual([extraPearls, euros(pearlPrice), euros(pearlPrice / extraPearls),
     gigabytes(extraMB), euros(storagePrice)], [50, "€5", "€0.10", "1 GB", "€0.20"]);
   assert.deepEqual(plans.map(p => storagePackPrice(book.account, p)), [200, 200, 190, 180, 170]);
+  assert.deepEqual(plans.map(p => book.account.cpuHour * (10000 - p.runtimeBps) / 10000), [300,300,285,270,255]);
+  assert.deepEqual(plans.map(p => p.aiCredits), [100,500,2000,5000,5000]);
   assert.equal(storagePackPrice({ storagePrice: 201 }, plans[1]), 201);
   assert.ok(await validateBook(book));
   const changed = structuredClone(source);
@@ -112,6 +114,7 @@ test("even a matching digest cannot enable incomplete plans, metering twice or h
   for (const breakBook of [
     p => p.account = null,
     p => delete p.account.storagePrice,
+    p => p.account.cpuHour = -1,
     p => p.account.extraPearls = 0,
     p => p.account.plans.pop(),
     p => p.account.plans.reverse(),

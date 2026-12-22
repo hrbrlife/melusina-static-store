@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { euros, gigabytes, storagePackPrice, runtimePrice } from "./price-summary.mjs";
+import chart from "./ultra-engraving.svg?inline";
 import "./plan-comparison.css";
 
 export const planLabel = p => p.name;
-export const customHandle = p => ["indie", "pro", "ultra"].includes(p.id);
+export const customHandle = p => ["pro", "ultra"].includes(p.id);
 const paths = {
   "payg": "M2 9q2.5-3 5 0t5 0 5 0 5 0M2 15q2.5-3 5 0t5 0 5 0 5 0",
   "starter": "M2 20q10-8 20 0H2zm8-4q3-4 3-10m0 0q-4-1-8 3m8-3Q9 1 5 4m8 2q2-6 7-3m-7 3q6-2 9 3m-9-3q4 0 4 6M3 13h.2",
@@ -39,8 +40,8 @@ export default function PlanComparison({ book, annual, onAnnual, onExplore }) {
     ["Extra " + gigabytes(extraMB), p => euros(storagePackPrice(book.account, p))],
     ["Vintage browser / h", p => rate(browser, p)],
     ["Vintage desktop / h", p => rate(desktop, p)],
-    ["CPU time¹", p => p.runtimeBps ? p.runtimeBps / 100 + "% off" : "Standard"],
-    ["AI credits / month", p => euros(p.aiCredits)],
+    ["CPU hour · Preview", p => book.account.cpuHour ? euros(book.account.cpuHour * (10000 - p.runtimeBps) / 10000) : "Pending"],
+    ["AI credits / month", p => p.aiCredits.toLocaleString("en-GB")],
     ["Hosted AI · Preview", p => p.discountBps ? p.discountBps / 100 + "% off" : "Standard"],
   ];
   const render = (indexes, compact) => <table className={compact ? "pc-pair" : "pc-all"}
@@ -64,11 +65,11 @@ export default function PlanComparison({ book, annual, onAnnual, onExplore }) {
     </thead>
     <tbody>
       <tr className="pc-cost">
-        <th scope="row">Per month<small>{annual ? "Monthly equivalent" : "Base price"}</small></th>
+        <th scope="row">{annual ? "Per year" : "Per month"}<small>Base price</small></th>
         {indexes.map(k => {
           const p = plans[k];
-          return <td key={k} data-plan={p.id}><b>{euros(annual ? p.year / 12 : p.month)}</b>
-            <small>{!p.month ? "No subscription" : annual ? euros(p.year) + " / year" : "Paid monthly"}</small>
+          return <td key={k} data-plan={p.id}><b>{euros(annual ? p.year : p.month)}</b>
+            <small>{!p.month ? "No subscription" : annual ? "Paid annually" : "Paid monthly"}</small>
           </td>;
         })}
       </tr>
@@ -94,13 +95,13 @@ export default function PlanComparison({ book, annual, onAnnual, onExplore }) {
           {common > 0 && <span>Save {common}%</span>}
         </button>
       </div>
-      <small aria-live="polite">{annual ? "Pay for 12 months upfront." : "One month at a time."} Extras last one month.</small>
+      <small aria-live="polite">{annual ? "Annual discount applies to the plan." : "Pay for extras as you go."}</small>
     </div>
-    <div className="pc-frame">
+    <div className="pc-frame" style={{"--pc-chart": "url(\""+chart+"\")"}}>
       {render(plans.map((_, i) => i), false)}
       {render(pair, true)}
     </div>
     <p className="pc-foot"><strong>Vintage</strong> includes {browser.included} remote browser minutes and {desktop.included} remote desktop minutes
-      per account each month. Approve each Pearl to use included time. Set a limit for extra time, billed per started minute. ¹ The same usage discount applies to CPU time, in-app hourly rates and extra GB. The CPU base rate is pending. AI credits are shared across approved AiLagoon Pearls. Hosted AI is unavailable.</p>
+      per account each month. Approve each Pearl to use included time. Set a limit for extra time, billed per started minute. CPU time is a preview, with no charge on Alpha. Extra GB, CPU time and hourly usage share one discount. AI credits are shared across approved AiLagoon Pearls. Hosted AI is unavailable.</p>
   </section>;
 }

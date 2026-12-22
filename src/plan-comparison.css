@@ -60,3 +60,40 @@
   .pc-frame tfoot button { font-size: 12px; padding-inline: 1px; gap: 2px; }
   .pc-frame select { font-size: clamp(11px,3.3cqw,14px); padding: 0 0 20px; }
 }
+
+/* One illustration spans the column and stays in place when the header sticks. */
+.pc-frame { position: relative; isolation: isolate; }
+.pc-frame::before {
+  content: ""; position: absolute; inset: 0 0 0 auto; width: 16%; z-index: -1;
+  background: linear-gradient(165deg, #24232b, #12161d 66%, #212128);
+  print-color-adjust: exact; -webkit-print-color-adjust: exact;
+}
+.pc-frame::after {
+  content: ""; position: absolute; inset: 0 0 0 auto; width: 16%; z-index: -1;
+  background: var(--pc-chart) center center / 100% auto no-repeat; opacity: .19;
+  print-color-adjust: exact; -webkit-print-color-adjust: exact;
+}
+.pc-frame tbody [data-plan=ultra], .pc-frame tfoot [data-plan=ultra] { background: transparent; border-color: #51493b; }
+.pc-frame thead [data-plan=ultra], .pc-frame .pc-pair [data-plan=ultra] select { background: #23232a; }
+.pc-frame tbody tr:hover { background: transparent; }
+.pc-frame tbody tr:hover > :not([data-plan=ultra],[data-plan=pro]) { background: var(--chrome); }
+.pc-frame [data-plan=pro], .plan-grid [data-plan=pro] {
+  --ink: #1449b2; --sub: #3e5593;
+  color: #122e78; background: #e6eeff; border-color: #c1d3f8;
+  print-color-adjust: exact; -webkit-print-color-adjust: exact;
+}
+.pc-frame thead [data-plan=pro] { box-shadow: inset 0 4px #275fd5; }
+.pc-frame .pc-section [data-plan=pro] { border-top-color: #adc5f1; }
+.pc-frame .pc-pair [data-plan=pro] select { background: #f5f8ff; border-color: #adc5f1; }
+.pc-frame tfoot [data-plan=pro] button { color: white; background: #245bd3; border-color: #245bd3; }
+.pc-frame tfoot [data-plan=pro] button:hover { background: #174490; }
+.pc-frame [data-plan=pro] .pc-name, .plan-grid [data-plan=pro] * { color: #1449b2; }
+.pc-frame [data-plan=pro] small { color: #3e5593; }
+.pc-frame [data-plan=ultra] { --gold: #f7d88e; }
+@container pc (max-width: 860px) {
+  .pc-frame::before, .pc-frame::after { width: 34.5%; }
+  .pc-frame:not(:has(.pc-pair th[data-plan=ultra]))::before,
+  .pc-frame:not(:has(.pc-pair th[data-plan=ultra]))::after { display: none; }
+  .pc-frame:has(.pc-pair th:nth-child(2)[data-plan=ultra])::before,
+  .pc-frame:has(.pc-pair th:nth-child(2)[data-plan=ultra])::after { right: 34.5%; }
+}

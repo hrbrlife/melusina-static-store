@@ -6,6 +6,7 @@ export function accountPolicy(a, check) {
   const { extraPearls, pearlPrice, extraMB, storagePrice } = a;
   check(number(extraPearls, 100000) && number(extraMB, 1000000) &&
     number(pearlPrice, 10000000) && number(storagePrice, 10000000));
+  if (a.cpuHour !== undefined) check(number(a.cpuHour, 1000000));
   const plans = a.plans.map((p, index) => {
     check(p && typeof p === "object");
     const { id, name, month, year, pearls, storageMB, discountBps, runtimeBps, allLicenses, aiCredits } = p;
@@ -28,5 +29,5 @@ export function accountPolicy(a, check) {
     }
     return { id, name, month, year, pearls, storageMB, discountBps, runtimeBps, allLicenses, aiCredits };
   });
-  return { plans, extraPearls, pearlPrice, extraMB, storagePrice };
+  return { plans, extraPearls, pearlPrice, extraMB, storagePrice, ...(a.cpuHour ? { cpuHour: a.cpuHour } : {}) };
 }

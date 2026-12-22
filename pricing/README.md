@@ -27,7 +27,7 @@ For the isolated remote-development build, use this checkout's UI source, HTML a
 
 ## Account plans and storage
 
-The account section sets included active Pearl slots, decimal megabytes, and monthly and annual prices. Account prices and packs use integer milli-MLSNA. One test MLSNA represents €1 on Alpha. Discounts are in basis points. The Shell validates the same fields as the compiler and Bazaar. Pro and Ultra have unlimited slots. Use runtimeBps for hourly sessions, extra storage and the future CPU tariff. Only discountBps applies to AI inference. aiCredits is the monthly shared allowance in milli-MLSNA. Ultra includes all catalog licenses during its paid term. Third-party provider invoices are outside this offer.
+The account section sets included active Pearl slots, decimal megabytes, and monthly and annual prices. Account prices and packs use integer milli-MLSNA. One test MLSNA represents €1 on Alpha. Discounts are in basis points. The Shell validates the same fields as the compiler and Bazaar. Pro and Ultra have unlimited slots. Use runtimeBps for hourly sessions, extra storage and the future CPU tariff. Only discountBps applies to AI inference. aiCredits is the monthly shared allowance in AI credits. Each credit covers one milli-MLSNA of synthetic inference cost. It is not a transferable balance. cpuHour is a preview per CPU hour in milli-MLSNA. It does not activate a CPU debit. Ultra includes all catalog licenses during its paid term. Third-party provider invoices are outside this offer.
 
 Additional capacity comes in one-month packs. Owners can add more than one, with a separate confirmation for each. The storage discount also applies to the storage pack. Vintage saves and retained Pearl data count toward one shared account quota. Publishing a second per-Pearl disk tariff with an account plan is rejected. No overage charge or renewal is automatic. Plan changes invalidate Vintage spending approval when the session rate changes.
 
@@ -41,4 +41,4 @@ With Store dependencies installed, build the same comparison used in the Bazaar 
 scripts/build-pricing-preview.sh /tmp/alpha-mlsna.json ../shell /tmp/pearl-bay-pricing.html
 ```
 
-Open the file directly in a browser. The estimate runs offline and does not create an order. Indie, Pro and Ultra allow custom handles. The Shell checks the active account plan again when saving a new handle.
+Open the file directly in a browser. The estimate runs offline and does not create an order. Pro and Ultra allow custom handles. The Shell checks the active account plan again when saving a new handle.

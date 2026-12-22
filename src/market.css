@@ -297,6 +297,6 @@ body:has(.plans-dialog[open]) { overflow: hidden; }
 
 .plan-grid .plan-name { display: flex; align-items: center; gap: 6px; }
 .plan-grid .plan-name svg { width: 18px; flex-shrink: 0; }
-.plan-grid [data-plan=ultra] { background: #070707; border-color: #41371f; }
-.plan-grid [data-plan=ultra], .plan-grid [data-plan=ultra] * { color: #f9d879; }
+.plan-grid [data-plan=ultra] { background: #1d1e26; border-color: #41371f; }
+.plan-grid [data-plan=ultra], .plan-grid [data-plan=ultra] * { color: #f7d88e; }
 .plan-grid small { grid-column: 1 / -1; display: block; margin-top: 5px; font-size: 12px; }

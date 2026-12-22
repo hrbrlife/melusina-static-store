@@ -11,7 +11,7 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/pricing/preview" "$work/src"
 ln -s "${STORE_NODE_MODULES:-$root/node_modules}" "$work/node_modules"
-cp "$root/src/"{PlanComparison.jsx,plan-comparison.css,price-summary.mjs,account-pricing.mjs} "$work/src/"
+cp "$root/src/"{PlanComparison.jsx,plan-comparison.css,ultra-engraving.svg,price-summary.mjs,account-pricing.mjs} "$work/src/"
 cp "$root/pricing/preview/"{main.jsx,site.css,index.html} "$public/pearl-bay.svg" "$work/pricing/preview/"
 cp "$1" "$work/pricing/preview/book.json"
 (cd "$work"; node_modules/.bin/vite build pricing/preview --base=./)

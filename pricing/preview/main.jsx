@@ -31,11 +31,12 @@ function estimate(plan, annual, values, nonCoin) {
   const single = plan.allLicenses ? 0 : Math.round(once * 1000);
   const rate = (r, n) => Math.ceil(Math.max(0, n - r.included) * r.amount * (10000 - plan.runtimeBps) / 10000);
   const time = rate(browser, web) + rate(desktop, desk);
+  const cpu = Math.ceil((values[8+yearly.length] || 0) * (book.account.cpuHour || 0) * (10000-plan.runtimeBps) / 10000);
   const base = annual ? plan.year : plan.month;
   const surcharge = n => nonCoin ? Math.ceil(n * book.feeBps / 10000) : 0;
   const extra = slots * pearlPrice + space * unit;
   const repeatFee = slots * surcharge(pearlPrice) + space * surcharge(unit) +
-    quantity * surcharge(plan.allLicenses ? 0 : Math.round(perMonth * 1000)) + surcharge(time);
+    quantity * surcharge(plan.allLicenses ? 0 : Math.round(perMonth * 1000)) + surcharge(time) + surcharge(cpu);
   const fee = surcharge(yearlyCost) + surcharge(base) + surcharge(single) + repeatFee;
   const months = annual ? 12 : 1;
   const lines = [
@@ -46,9 +47,10 @@ function estimate(plan, annual, values, nonCoin) {
     ...(recurring ? [["Other recurring licenses", months * recurring]] : []),
     ...(single ? [["Other one-time licenses", single]] : []),
     ["Vintage sessions", months * time],
+    ...(cpu ? [["CPU time · Preview", months * cpu]] : []),
     ...(nonCoin ? [["Estimated service fee · " + book.feeBps / 100 + "%", fee + (months - 1) * repeatFee]] : []),
   ];
-  return { plan, lines, totalCount, first: yearlyCost + base + extra + single + recurring + time + fee, total: lines.reduce((s, [, v]) => s + v, 0) };
+  return { plan, lines, totalCount, total: lines.reduce((s, [, v]) => s + v, 0) };
 }
 
 function Pricing() {
@@ -64,7 +66,7 @@ function Pricing() {
   const labels = ["Active Pearls", "Storage (GB)", "Of which AiLagoon", "Each license (€/month)", "Browser minutes / month", "Desktop minutes / month", "Other paid licenses", "One-time fees (€)"];
   const set = (index, v) => {
     const next = usage.slice();
-    next[index] = Math.min(100000, Math.max(0, Math.round(v * ([1,3,7].includes(index) ? 100 : 1)) / ([1,3,7].includes(index) ? 100 : 1)));
+    next[index] = Math.min(100000, Math.max(0, Math.round(v * ([1,3,7,8+yearly.length].includes(index) ? 100 : 1)) / ([1,3,7,8+yearly.length].includes(index) ? 100 : 1)));
     if (index === 2 || index >= 8) next[0] = Math.max(next[0],
       next[2] + yearly.reduce((n, o, i) => n + (next[8+i] || 0), 0));
     setUsage(next);
@@ -105,8 +107,8 @@ function Pricing() {
         <h3>Usage is separate on every plan</h3>
         <div className="tips">
           <div><b>Storage</b>All your Pearls share one storage allowance. Additional GB cost less on higher plans. Vintage saves and retained files in Trash count toward storage.</div>
-          <div><b>AI inference</b>Monthly credit amounts are proposals. Approve each Pearl in the Shell before it can use credits. Choose credits only or set an extra MLSNA limit. Hosted AI will be priced per token with plan discounts. It’s unavailable on Alpha. Your own provider bills you directly when you use your key.</div>
-          <div><b>CPU time</b>Vintage uses the session rates above. General CPU rates are undecided. The estimate excludes unpriced CPU usage and hosted AI.</div>
+          <div><b>AI inference</b>AI credits are a monthly allowance shared across approved Pearls. They have no cash value. Approve each Pearl in the Shell before it can use credits. Choose credits only or set an extra MLSNA limit. Hosted AI will be priced per token with plan discounts. It’s unavailable on Alpha. Your own provider bills you directly when you use your key.</div>
+          <div><b>CPU time</b>One CPU hour means one core working for an hour. Idle time does not count. Exclude Vintage sessions from this estimate. CPU charges are a preview only.</div>
         </div>
       </section>
       <section id="estimate" ref={calc} tabIndex={-1}>
@@ -126,6 +128,8 @@ function Pricing() {
                   onFocus={e=>e.target.select()} onChange={e=>set(8+i,Number(e.target.value))}/></label>)}
             </details>
             {[6,3,7,4,5].map(i=><label key={i}>{labels[i]}<input type="number" step={[3,7].includes(i)?0.01:1} min="0" max="100000" value={usage[i] ?? (i===6?1:0)} onFocus={e=>e.target.select()} onChange={e=>set(i,Number(e.target.value))}/></label>)}
+            <label className="full">CPU hours / month · Preview<input type="number" step="0.01" min="0" max="100000"
+              value={usage[8+yearly.length] ?? 0} onFocus={e=>e.target.select()} onChange={e=>set(8+yearly.length,Number(e.target.value))}/></label>
             <label className="full">Payment method<select value={other?"other":"coin"} onChange={e=>setOther(e.target.value!=="coin")}>
               <option value="coin">MLSNA · Base price</option><option value="other">Card or SOL · +{book.feeBps/100}% estimated</option>
             </select></label>
@@ -133,14 +137,13 @@ function Pricing() {
             <small className="full">New account estimate. Other fees are optional. Exclude costs already covered by the app counts above.</small>
           </div>
           <div className="invoice" aria-live="polite">
-            <span>{annual ? "Estimated total for 12 months" : "Estimated first month"}</span>
+            <span>{annual ? "Estimated annual total" : "Estimated first month"}</span>
             <strong>{show(chosen.total)}</strong>
-            {annual && <p>First month including any annual payment · {show(chosen.first)}</p>}
             {chosen.lines.map(([label, n]) => <div key={label}><span>{label}</span><b>{show(n)}</b></div>)}
             <p>{cheapest.total < chosen.total ? <button onClick={()=>setId(cheapest.plan.id)}>Try {cheapest.plan.name} for {show(cheapest.total)} →</button> : "Lowest total for this example and billing period."}</p>
           </div>
         </div>
-        <p className="info">{annual ? "Every plan is compared over 12 months with the same usage and extras each month. Annual payment covers the base plan only." : "Prices include one month of extra capacity."} Packs and licenses are bought separately. Vintage is estimated from monthly use. A limit is required before paid time starts.</p>
+        <p className="info">{annual ? "The annual estimate repeats your usage and capacity packs throughout the year. Only the base subscription is discounted." : "Prices include one month of extra capacity."} Packs and licenses are bought separately. Vintage is estimated from monthly use. A limit is required before paid time starts.</p>
       </section>
       <section id="details">
         <h2>What happens next?</h2>
@@ -149,7 +152,7 @@ function Pricing() {
         <details><summary>Licenses and AI</summary>
           <p>All AiLagoon Pearls have a free license. Each needs your approval before it can use even the included AI credits. Set a paid limit or choose included credits only. Local AI and personal provider keys use no Pearl Bay AI credits. Your provider may bill you directly. Hosted model rates are a preview.</p>
           {book.offers.filter(o=>!o.euroCents && o.term==="once").map(o=><p key={o.sku}>{o.name} includes {o.free} Pearls and a {o.trial}-day trial. After that, {euros(o.amount)} once or {euros(book.offers.find(r=>r.appId===o.appId&&r.term==="year").amount)} annually {o.scope==="app"?"for the whole app":"per extra Pearl"}.</p>)}</details>
-        <details><summary>Can I choose my @handle?</summary><p>Indie, Pro and Ultra let you choose an available username. Your display name is editable on every plan. You keep your handle if your plan expires.</p></details>
+        <details><summary>Can I choose my @handle?</summary><p>Pro and Ultra let you choose an available username. Your display name is editable on every plan. You keep your handle if your plan expires.</p></details>
         <details><summary>Pro or Ultra?</summary><p>Both have unlimited slots. Ultra adds 750 GB, includes paid app and Pearl licenses and raises the usage discount from 10% to 15%. At 1,000 GB, Pro plus extra storage costs €234 a month before licenses. Ultra breaks even against Pro at €565 in licenses that month. For up to 500 Pearls, Indie plus extra storage totals €200 before licenses. The break-even point is €599 against Indie. These examples use monthly base prices and exclude metered sessions. One-time licenses you’ve already bought stay yours.</p></details>
         <details><summary>If I downgrade or a pack expires</summary><p>If your account is over capacity you have 14 days within the old limits. A red coin marks the deadline in Billing. Then new Pearl creation pauses until you have room. Existing data stays in place. Files in Trash still use storage. License terms and usage discounts follow the active plan.</p></details>
         <details><summary>Payments on Alpha</summary><p>Test the MLSNA faucet or a compatible linked wallet. Card checkout through CyberTeller and direct SOL payments are simulated. The account ledger records every payment in MLSNA. Check the fee in your quote before confirming. Nothing on this page charges you or changes your plan.</p></details>

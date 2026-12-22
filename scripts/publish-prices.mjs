@@ -34,7 +34,8 @@ export function compile(input, index) {
     const prices = Object.entries(app.prices);
     assert(prices.length && prices.length <= 2);
     const ai = appId === "v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh";
-    if (ai) assert(!input.account && name === "AiLagoon" && scope === "pearl" && free === 2 && !trial &&
+    if (ai) assert(!input.account, "Account plans include AiLagoon. Remove its license offer before publishing.");
+    if (ai) assert(name === "AiLagoon" && scope === "pearl" && free === 2 && !trial &&
       prices.length === 1 && app.euroCents === 200 && units(app.prices.once) === app.euroCents * 10);
     for (const [term, price] of prices) {
       assert(term === "year" || term === "once");

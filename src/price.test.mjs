@@ -167,7 +167,7 @@ test("Vintage prices bind both workloads to the published app and revision", asy
   const ai = { name: "AiLagoon", appId: "v4ywsgcuc6wgqvjre99k9j4js21rxt0hamxd5nsnn8q5vgw93gjh",
     free: 2, scope: "pearl", prices: { once: "2" }, euroCents: 200 };
   const oldIndex = { apps: [...catalog.apps, ai] };
-  assert.throws(() => compile({ ...source, apps: [...source.apps, ai] }, oldIndex));
+  assert.throws(() => compile({ ...source, apps: [...source.apps, ai] }, oldIndex), /Remove its license offer/);
   const legacy = { ...source, apps: [...source.apps, ai], account: undefined, resources: [...source.resources,
     { appId: source.resources[0].appId, name: "Vintage", workload: "storage", unit: "byte-day",
       block: 268435456, perBlock: "0.001", included: 67108864 }] };

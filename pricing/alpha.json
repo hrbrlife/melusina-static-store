@@ -51,15 +51,6 @@
       "workload": "desktop",
       "perMinute": "0.011",
       "included": 5
-    },
-    {
-      "appId": "yea96s13pj9d7ugxzjuc8447u0ar42drx8ty8vcy61zw130c1ueh",
-      "name": "Vintage",
-      "workload": "storage",
-      "unit": "byte-day",
-      "block": 268435456,
-      "perBlock": "0.001",
-      "included": 67108864
     }
   ],
   "hosted": {
@@ -83,5 +74,57 @@
         "outputMicros": 600000
       }
     ]
+  },
+  "account": {
+    "plans": [
+      {
+        "id": "payg",
+        "name": "Pay-as-you-go",
+        "month": 0,
+        "year": 0,
+        "pearls": 50,
+        "storageMB": 2500,
+        "discountBps": 0,
+        "runtimeBps": 0,
+        "allLicenses": false
+      },
+      {
+        "id": "pro",
+        "name": "Pro",
+        "month": 10000,
+        "year": 84000,
+        "pearls": 150,
+        "storageMB": 7500,
+        "discountBps": 1500,
+        "runtimeBps": 300,
+        "allLicenses": false
+      },
+      {
+        "id": "executive",
+        "name": "Executive",
+        "month": 40000,
+        "year": 336000,
+        "pearls": 500,
+        "storageMB": 25000,
+        "discountBps": 3000,
+        "runtimeBps": 500,
+        "allLicenses": false
+      },
+      {
+        "id": "ultra",
+        "name": "Ultra",
+        "month": 99000,
+        "year": 831600,
+        "pearls": null,
+        "storageMB": 100000,
+        "discountBps": 4000,
+        "runtimeBps": 800,
+        "allLicenses": true
+      }
+    ],
+    "extraPearls": 50,
+    "pearlPrice": 5000,
+    "extraMB": 1000,
+    "storagePrice": 200
   }
 }

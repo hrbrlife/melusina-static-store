@@ -18,6 +18,8 @@ function count(n, max) {
   return n;
 }
 
+import { accountPolicy } from "../src/account-pricing.mjs";
+
 export function compile(input, index) {
   assert.equal(input.network, "synthetic");
   const apps = new Map(index.apps.map(row => [row.appId, row]));
@@ -73,6 +75,10 @@ export function compile(input, index) {
       assert(amount <= 1000, "Review rates above 1 MLSNA per minute");
       return { appId, name, workload, amount, included: count(included, 1440) };
     });
+  }
+  if (input.account !== undefined) {
+    assert(plan.resources?.length === 2, "Account storage replaces the per-Pearl disk meter");
+    plan.account = accountPolicy(input.account, assert);
   }
   const revision = createHash("sha256").update(JSON.stringify(plan)).digest("hex");
   return { ...plan, revision };

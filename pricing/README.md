@@ -15,9 +15,9 @@ The service fee is in basis points. The Alpha setting of 1,000 means 10% for tes
 
 ## Vintage resources
 
-The optional `resources` list pairs the signed Vintage app ID and name with both `browser` and `desktop`. Each has an exact decimal `perMinute` price in test MLSNA and an integer `included` allowance of minutes per account per UTC month. The compiler converts the price to milli-MLSNA. Resource rules participate in the revision alongside the ten license and AI offers. A new revision requires the owner to approve Vintage spending again. The Shell preserves any recorded spending for that month.
+The optional `resources` list pairs the signed Vintage app ID and name with both `browser` and `desktop`. Each has an exact decimal `perMinute` price in test MLSNA and an integer `included` allowance of minutes per account per UTC month. The compiler converts the price to milli-MLSNA. Resource rules participate in the revision alongside licenses and account plans. A new revision requires the owner to approve Vintage spending again. The Shell preserves any recorded spending for that month.
 
-App installation and Pearl creation in Vintage are free. The first active Chromium hour costs 0.350 after 10 included minutes. The first development desktop hour costs 0.605 after 5 included minutes. Account-funded minutes have no second payment fee. Keep supplier terms and commission records out of the public manifest. Publish both price book copies with an updated Shell that understands the schedule.
+Vintage has no separate app or Pearl license. Each new Pearl uses an account slot. The first active Chromium hour costs 0.350 after 10 included minutes. The first development desktop hour costs 0.605 after 5 included minutes. Account-funded minutes have no second payment fee. Keep supplier terms and commission records out of the public manifest. Publish both price book copies with an updated Shell that understands the schedule.
 
 ## Alpha storefront
 
@@ -25,6 +25,10 @@ The Shell supplies only a light or dark theme and an optional public app ID to t
 
 For the isolated remote-development build, use this checkout's UI source, HTML and manifest with the reviewed Alpha deployment's installation-policy.js, development-origins.js, app-icon-map.js and signed artwork. Keep those inputs isolated from governed builds. Build with VITE_DEVELOPMENT_PROFILE=melusina-remote-development-v1. The Alpha deployment links only to its own development Shell and the matching Store package. Run the tests on both output directories with BAZAAR_UI_TEST_DIR set and compare the price book and catalog hashes before replacing the entry document. Keep the prior entry document and hashed assets available for rollback.
 
-## Saved storage
+## Account plans and storage
 
-Vintage charges the current retained save once at midnight UTC for each active Pearl. Each has 64 MiB free, then 0.001 test MLSNA per started 256 MiB-day. The owner approves one combined monthly cap for minutes and storage, valid only for the published revision. Recovery copies, temporary and trashed Pearls, missing measurements and past periods never produce storage debits. Spending is off by default.
+The account section sets included active Pearl slots, decimal megabytes, and monthly and annual prices. Account prices and packs use integer milli-MLSNA. One test MLSNA represents €1 on Alpha. Discounts are in basis points. The Shell validates the same fields as the compiler and Bazaar. Only Ultra has unlimited slots and includes all catalog licenses during its paid term. Third-party provider invoices are outside this offer.
+
+Additional capacity comes in one-month packs. Owners can add more than one, with a separate confirmation for each. The storage discount also applies to the storage pack. Vintage saves and retained Pearl data count toward one shared account quota. Publishing a second per-Pearl disk tariff with an account plan is rejected. No overage charge or renewal is automatic. Plan changes invalidate Vintage spending approval when the session rate changes.
+
+The account schedule is an Alpha candidate. Publishing the JSON alone cannot activate checkout. Test a matching Shell, checkout worker and Store together and obtain release approval before changing the active price book.

@@ -13,7 +13,7 @@ import { openSuiteInstall, suiteSelection } from "./suite-install.mjs";
  */
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { createRoot } from "react-dom/client";
-import { readMarketPage, visitMarketApp, leaveMarketApp } from "./market-navigation.mjs";
+import { readMarketPage, visitMarketApp, leaveMarketApp, marketReportUrl } from "./market-navigation.mjs";
 import { SUITES, displayAppName, APP_PURPOSE, suiteMembership, groupSuites, matchesAppTerms, searchTerms } from "./bureau-suite.mjs";
 import { displayCategories } from "./display-categories.js";
 import { format, formatDistanceToNow } from "date-fns";
@@ -1655,6 +1655,7 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
           <button ref={backButton} type="button" aria-label="Back to apps" onClick={onClose}
               className="market-return"><Icon name="arrow-left" /> Bazaar</button>
           <strong className="app-crumb">{app.name}</strong>
+          <ReportLink app={app} />
           <ThemeButton />
         </div>
       </header>
@@ -1738,6 +1739,15 @@ function DetailPage({ app, onClose, onInstall, initialTab, initialDevSubTab }) {
   );
 }
 /* ─── Main App ─────────────────────────────────────────────────────────────── */
+
+function ReportLink({ app }) {
+  const href = marketReportUrl(location.origin, app);
+  if (!href) return null;
+  return <a className="shell-link market-report" href={href} target="_blank" rel="noopener noreferrer"
+      title="Report a problem in a new tab" aria-label="Report a problem (opens in a new tab)">
+    <Icon name="bug" /><span>Report<span className="report-suffix"> a problem</span></span>
+  </a>;
+}
 
 function ThemeButton() {
   const [dark, setDark] = useState(document.documentElement.dataset.theme === "dark");
@@ -1950,6 +1960,7 @@ function App() {
           </label>
           {alphaStore ? <a href={ALPHA_SHELL + "/apps"} className="shell-link"><Icon name="layout-grid" /> My apps</a> :
             <button type="button" className="market-action" onClick={() => setShowGetMelusina(true)}>Get Melusina</button>}
+          <ReportLink />
           <ThemeButton />
         </div>
       </header>

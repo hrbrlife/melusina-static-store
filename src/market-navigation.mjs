@@ -1,3 +1,21 @@
+import { ALPHA_SHELL, ALPHA_STORE } from "./alpha-install.js";
+import { isVisibleInPublicBazaar } from "./installation-policy.js";
+
+// Start fresh at the Shell. Never forward the current URL, search text or a
+// package link. Only the displayed public catalog entry can identify an app.
+export function marketReportUrl(origin, app) {
+  const page = origin === ALPHA_STORE ? "bazaar" :
+    origin === "https://store.alpha.pbay.lu" ? "store" : null;
+  if (!page) return null;
+  const url = new URL("/", ALPHA_SHELL);
+  url.searchParams.set("report", page);
+  if (app && !app.dev && !app.appStallOnly && isVisibleInPublicBazaar(app) &&
+      typeof app.appId === "string" && /^[a-z0-9]{52}$/.test(app.appId)) {
+    url.searchParams.set("app", app.appId);
+  }
+  return url.href;
+}
+
 // The URL carries a public app identity. Keep search text and position local
 // to this tab, and keep the catalog authoritative for the selected release.
 export function readMarketPage(browser, apps) {

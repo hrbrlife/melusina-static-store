@@ -103,7 +103,7 @@
   background: var(--paper); border-top: 1px solid var(--edge); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
 .mobile-sticky-install strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
 @media(max-width: 950px) {
-  .market-brand span { display: none; }
+  .market-brand span, .report-suffix { display: none; }
 }
 @media(max-width: 745px) {
   .bazaar-head .market-wrap { flex-wrap: wrap; gap: 5px; }
@@ -119,6 +119,9 @@
 }
 @media(max-width: 365px) {
   .market-brand img { display: none; }
+}
+@media(max-width: 380px) {
+  .bazaar-head .shell-link:not(.market-report) svg { display: none; }
 }
 @media(max-width: 768px) {
   #root .detail-install { display: none; }

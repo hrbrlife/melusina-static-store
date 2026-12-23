@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readMarketPage, visitMarketApp, leaveMarketApp } from "./market-navigation.mjs";
+import { readMarketPage, visitMarketApp, leaveMarketApp, marketReportUrl } from "./market-navigation.mjs";
 
 const apps = [{ appId: "academy" }, { appId: "booking" }];
 function browserFor(href) {
@@ -56,4 +56,21 @@ test("restricted history APIs permit local detail dismissal", () => {
   browser.history.replaceState = () => { throw new Error("unavailable"); };
   visitMarketApp(browser, "academy", "", "All");
   assert.equal(leaveMarketApp(browser, "academy"), false);
+});
+
+test("report links only open the Alpha Shell from its two storefronts", () => {
+  for (const page of ["bazaar", "store"]) {
+    const origin = "https://" + page + ".alpha.pbay.lu";
+    const expected = "https://alpha.pbay.lu/?report=" + page;
+    const app = { appId: "a".repeat(52), packageUrl: "private", name: "test" };
+    assert.equal(marketReportUrl(origin), expected);
+    assert.equal(marketReportUrl(origin, app), expected + "&app=" + app.appId);
+    for (const extra of [{ dev: true }, { appStallOnly: true }, { appId: "?token=secret" },
+      { appId: [app.appId] }, { installation: { audience: "operator", install_mode: "owner-only",
+        pearl_role: "authority", client_access: "none", admin_surface: "hidden-authority" } }]) {
+      assert.equal(marketReportUrl(origin, { ...app, ...extra }), expected);
+    }
+    assert.equal(marketReportUrl(origin + ".example.org", app), null);
+  }
+  assert.equal(marketReportUrl("https://example.test"), null);
 });
